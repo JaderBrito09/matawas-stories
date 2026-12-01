@@ -115,7 +115,7 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/processar-video":
             params = urllib.parse.parse_qs(parsed.query)
-            trilha_escolhida = params.get("trilha", ["trilha_nova.mp3"])[0]
+            trilha_escolhida = params.get("trilha", ["trilha_oficial.mp3"])[0]
 
             try:
                 content_length = int(self.headers.get("Content-Length", 0))

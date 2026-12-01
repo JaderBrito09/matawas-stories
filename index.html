@@ -867,8 +867,7 @@
         <select id="previewTrackSelect" onchange="trocarTrilhaSonoraAtiva(this.value)"
           style="background:#1e222a; color:#2ed573; border:1px solid #2b313d; padding:6px 10px; border-radius:6px; font-weight:700; font-size:12.5px;"
           title="Escolher a trilha sonora da história">
-          <option value="trilha_nova.mp3" selected>🎵 Trilha 2: Angel Goku (Nova)</option>
-          <option value="trilha_padrao.mp3">🎵 Trilha 1: Clássica (Antiga)</option>
+          <option value="trilha_oficial.mp3" selected>🎵 Trilha Oficial (Deep Flute + Rising Soul)</option>
           <option value="none">🔇 Sem Música</option>
         </select>
         <div class="slider-container">
@@ -885,7 +884,7 @@
           </select>
         </div>
       </div>
-      <audio id="previewAudioElement" src="trilha_nova.mp3" loop preload="metadata"></audio>
+      <audio id="previewAudioElement" src="trilha_oficial.mp3" loop preload="metadata"></audio>
     </div>
 
     <!-- SEÇÃO DE GERENCIAMENTO DOS CARDS -->
@@ -987,11 +986,10 @@
         </div>
 
         <div class="video-config-row">
-          <label>Música de Fundo (Trilha GokuShow):</label>
+          <label>Música de Fundo (Sem Copyright):</label>
           <select id="videoAudioTrackSelect" onchange="sincronizarSelectTrilhaModal(this.value)"
             style="background:#111317; border:1px solid #333a47; color:#2ed573; padding:6px 10px; border-radius:6px; font-weight:700; font-family:inherit;">
-            <option value="trilha_nova.mp3" selected>🎵 Trilha 2: Angel Goku (Nova)</option>
-            <option value="trilha_padrao.mp3">🎵 Trilha 1: Clássica (Antiga)</option>
+            <option value="trilha_oficial.mp3" selected>🎵 Trilha Oficial (Deep Flute + Rising Soul)</option>
             <option value="none">🔇 Sem Música (Vídeo Mudo)</option>
           </select>
         </div>
@@ -1905,7 +1903,7 @@
           Trilha Sonora que será colocada nos vídeos:
         </label>
         <select id="trocaMusicaTrackSelect" style="width:100%; background:#0c0e12; border:1px solid #2ed573; color:#2ed573; padding:8px 10px; border-radius:6px; font-weight:700; font-size:12.5px;">
-          <option value="trilha_nova.mp3">🎵 Trilha do Estúdio</option>
+          <option value="trilha_oficial.mp3">🎵 Trilha Oficial (Deep Flute + Rising Soul)</option>
         </select>
       </div>
 
@@ -4103,8 +4101,8 @@ Prompt: [Prompt de imagem em inglês]`;
         sinopse = `Discover the untold events that changed the fate of the universe in this Dragon Ball What-If manga story!`;
       }
 
-      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
-      const trackNome = trackEscolhida === 'trilha_nova.mp3' ? 'Angel Goku Theme (Alternative Dragon Balls)' : 'Dragon Ball Classic Emotional Theme';
+      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
+      const trackNome = trackEscolhida === 'none' ? 'No Music' : 'Original Soundtrack (Deep Flute Journey & Rising Soul)';
 
       const hashtags = isShorts
         ? '#Shorts #DragonBall #GokuShow #WhatIf #Anime #DBZ'
@@ -5328,7 +5326,7 @@ ${kit.descricaoEspanhol}
       // Se for WebM e o servidor local estiver ativo, converte para MP4 com FFmpeg para o celular ler perfeitamente
       if (ext === 'webm' && window.location.protocol.startsWith('http')) {
         try {
-          const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
+          const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
           mostrarToast("⏳ Garantindo compatibilidade MP4 do YouTube...");
           const resp = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
             method: 'POST',
@@ -5388,7 +5386,7 @@ ${kit.descricaoEspanhol}
 
       if (ext === 'webm' && window.location.protocol.startsWith('http')) {
         try {
-          const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
+          const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
           const resp = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
             method: 'POST',
             body: ultimoVideoGeradoBlob
@@ -5429,7 +5427,7 @@ ${kit.descricaoEspanhol}
         mostrarToast("Nenhum vídeo renderizado para otimizar.", true);
         return;
       }
-      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
+      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
       const btn = document.getElementById('btnOtimizarFfmpeg');
       const txtAntigo = btn ? btn.innerHTML : '';
       if (btn) btn.innerHTML = "<span>⏳</span><span>Otimizando via FFmpeg no servidor...</span>";
@@ -5479,10 +5477,10 @@ ${kit.descricaoEspanhol}
        ZERO ALOCAÇÃO DE BUFFER GIGANTE: Loop em Streaming para não dar crash no Celular
        ======================================================== */
     let bufferTrilhaCache = {};
-    let trilhaSonoraSelecionada = 'trilha_nova.mp3';
+    let trilhaSonoraSelecionada = 'trilha_oficial.mp3';
 
     function trocarTrilhaSonoraAtiva(arquivoTrilha) {
-      trilhaSonoraSelecionada = arquivoTrilha || 'trilha_nova.mp3';
+      trilhaSonoraSelecionada = arquivoTrilha || 'trilha_oficial.mp3';
       const prevSel = document.getElementById('previewTrackSelect');
       const modalSel = document.getElementById('videoAudioTrackSelect');
       if (prevSel && prevSel.value !== trilhaSonoraSelecionada) prevSel.value = trilhaSonoraSelecionada;
@@ -5506,9 +5504,7 @@ ${kit.descricaoEspanhol}
           if (estavaTocando) {
             audioEl.play().catch(() => { });
           }
-          const nomeAmigavel = trilhaSonoraSelecionada === 'trilha_nova.mp3'
-            ? 'Trilha 2: Angel Goku (Nova)'
-            : 'Trilha 1: Clássica (Antiga)';
+          const nomeAmigavel = 'Trilha Oficial (Deep Flute + Rising Soul)';
           mostrarToast(`🎵 ${nomeAmigavel} selecionada!`);
         }
       }
@@ -5519,7 +5515,7 @@ ${kit.descricaoEspanhol}
     }
 
     async function obterAudioBufferTrilha(arquivoAlvo = null) {
-      const trackFile = arquivoAlvo || document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
+      const trackFile = arquivoAlvo || document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
       if (trackFile === 'none') return null;
 
       // Mantém apenas 1 trilha decodificada em cache para economizar memória RAM no celular
@@ -5727,7 +5723,7 @@ ${kit.descricaoEspanhol}
 
       // Carrega a trilha sonora base (sem duplicar na memória pela duração inteira do vídeo!)
       let dadosBaseAudio = null;
-      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_nova.mp3';
+      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
       if (trackEscolhida !== 'none') {
         try {
           statusText.innerText = "1/3: Carregando trilha sonora otimizada...";
