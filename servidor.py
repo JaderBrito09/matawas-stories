@@ -129,8 +129,6 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(b"Nenhum video enviado.")
                 return
 
-            video_data = self.rfile.read(content_length)
-
             # Processamento de video com FFmpeg para compatibilidade total celular/YouTube
             temp_in = tempfile.NamedTemporaryFile(suffix=".tmp", delete=False)
             temp_out = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
@@ -138,8 +136,14 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
             temp_out.close()
 
             try:
+                remaining = content_length
                 with open(temp_in.name, "wb") as f:
-                    f.write(video_data)
+                    while remaining > 0:
+                        chunk = self.rfile.read(min(1024 * 1024, remaining))
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        remaining -= len(chunk)
 
                 duracao = 15.0
                 try:
@@ -209,7 +213,7 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                         temp_out.name
                     ]
 
-                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
 
                 with open(temp_out.name, "rb") as f:
                     final_bytes = f.read()
