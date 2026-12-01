@@ -967,21 +967,21 @@
         </div>
 
         <div class="video-config-row" id="rowCinematicCamera">
-          <label>🎥 Câmera Dinâmica (Estilo Goku Show):</label>
+          <label>🎥 Movimento de Câmera (Estilo Goku Show):</label>
           <div style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" id="enableCinematicCamera" checked
               style="width:22px; height:22px; accent-color:#38bdf8; cursor:pointer;"
               onchange="document.getElementById('rowCinematicIntensity').style.display = this.checked ? 'flex' : 'none';">
-            <span style="font-size:12.5px; color:#38bdf8; font-weight:700;">Zoom Lento (Ken Burns) + Tremor de Impacto</span>
+            <span style="font-size:12.5px; color:#38bdf8; font-weight:700;">Zoom Suave Contínuo (Ken Burns)</span>
           </div>
         </div>
 
         <div class="video-config-row" id="rowCinematicIntensity" style="background:rgba(56, 189, 248, 0.08); border:1px solid rgba(56, 189, 248, 0.25); border-radius:8px; padding:8px 12px; margin-top:-4px; margin-bottom:8px;">
           <label style="font-size:12px; color:#94a3b8;">Intensidade do Movimento:</label>
           <select id="videoCinematicIntensity" style="background:#111317; border:1px solid #38bdf8; color:#38bdf8; padding:5px 10px; border-radius:6px; font-size:12px; font-weight:700;">
-            <option value="suave">Suave (Zoom Sutil &amp; Tremor Leve)</option>
-            <option value="gokushow" selected>Padrão Goku Show (Impact Shake + Zoom Contínuo)</option>
-            <option value="intenso">Intenso (Ação Extrema / Shonen Máximo)</option>
+            <option value="suave">Suave (Zoom Sutil)</option>
+            <option value="gokushow" selected>Padrão Goku Show (Zoom Suave Contínuo)</option>
+            <option value="intenso">Intenso (Zoom Dinâmico Máximo)</option>
           </select>
         </div>
 
@@ -3778,29 +3778,16 @@ Prompt: [Prompt de imagem em inglês]`;
           desenharSlotTexto(outCtx, cards[i], slot.x, slot.y, slot.w, slot.h, alphaTxt);
         }
 
-        // 2. Imagem surge logo em seguida com suave pop-in + Impact Shake + Ken Burns Dinâmico
+        // 2. Imagem surge logo em seguida com suave pop-in + Ken Burns Dinâmico (sem tremor)
         if (tempoAtual >= slot.imgT) {
           const tempoVisivel = tempoAtual - slot.imgT;
           const progressImg = Math.min(1, tempoVisivel / 0.3);
           const alphaImg = progressImg;
 
-          let shakeX = 0, shakeY = 0;
-          if (enableCinematic && tempoVisivel < 0.45) {
-            const t = tempoVisivel / 0.45;
-            const decay = Math.exp(-4.6 * t);
-            const mult = intensity === 'intenso' ? 1.5 : (intensity === 'suave' ? 0.6 : 1.0);
-            const amp = 8 * mult * decay;
-            shakeX = Math.sin(tempoVisivel * 38) * amp;
-            shakeY = Math.cos(tempoVisivel * 48) * (amp * 0.7);
-          }
-
           const zoomMult = intensity === 'intenso' ? 1.06 : (intensity === 'suave' ? 1.025 : 1.04);
           const kenBurns = enableCinematic ? (0.96 + (0.04 * progressImg) + ((zoomMult - 1.0) * Math.min(1, tempoVisivel / 2.6))) : (0.96 + (0.04 * progressImg));
 
           outCtx.save();
-          if (shakeX !== 0 || shakeY !== 0) {
-            outCtx.translate(shakeX, shakeY);
-          }
           if (kenBurns !== 1.0) {
             const cX = slot.x + slot.w / 2;
             const cY = slot.y + (slot.h * 0.33);
@@ -3892,19 +3879,6 @@ Prompt: [Prompt de imagem em inglês]`;
       const margin = 20;
       const step = cardW + gap; // 645px
 
-      // Tremor de impacto suave a cada virada de cena na esteira
-      const cDur = durPorCard || 5;
-      const tempoNoCard = tempoScroll % cDur;
-      let shakeX = 0, shakeY = 0;
-      if (enableCinematic && tempoNoCard < 0.45) {
-        const t = tempoNoCard / 0.45;
-        const decay = Math.exp(-4.5 * t);
-        const mult = intensity === 'intenso' ? 1.5 : (intensity === 'suave' ? 0.6 : 1.0);
-        const amp = 7 * mult * decay;
-        shakeX = Math.sin(tempoNoCard * 38) * amp;
-        shakeY = Math.cos(tempoNoCard * 46) * (amp * 0.7);
-      }
-
       // Determinar faixa de índices visíveis no viewport [0, 1920]
       const minX = currentScrollX - cardW;
       const maxX = currentScrollX + 1920;
@@ -3922,9 +3896,6 @@ Prompt: [Prompt de imagem em inglês]`;
           const cardScale = enableCinematic ? (1.0 + ((zoomMult - 1.0) * focus)) : 1.0;
 
           outCtx.save();
-          if (shakeX !== 0 || shakeY !== 0) {
-            outCtx.translate(shakeX, shakeY);
-          }
           if (cardScale > 1.002) {
             const cX = cardCenterX;
             const cY = 20 + (cardH * 0.35);
@@ -4946,22 +4917,32 @@ ${kit.descricaoEspanhol}
 
     function obterDuracaoArquivoVideo(file) {
       return new Promise(resolve => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) { settled = true; resolve(180); }
+        }, 1500);
         try {
           const url = URL.createObjectURL(file);
           const vid = document.createElement('video');
           vid.preload = 'metadata';
           vid.onloadedmetadata = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
             const d = isFinite(vid.duration) ? vid.duration : 180;
             URL.revokeObjectURL(url);
             resolve(d);
           };
           vid.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
             URL.revokeObjectURL(url);
             resolve(180);
           };
           vid.src = url;
         } catch (e) {
-          resolve(180);
+          if (!settled) { settled = true; clearTimeout(timer); resolve(180); }
         }
       });
     }
@@ -5204,14 +5185,18 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         if (item.status === 'processing') badgeColor = '#fbbf24';
         if (item.status === 'done') badgeColor = '#2ed573';
         if (item.status === 'error') badgeColor = '#ef4444';
+        const btnSalvarGaleria = item.processedBlob
+          ? `<button type="button" onclick="salvarVideoTrocaNaGaleria(${idx})" style="background:#059669; border:none; color:#fff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; cursor:pointer; white-space:nowrap;">📱 Salvar / Baixar</button>`
+          : '';
         return `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:${isSelected ? '#141a24' : '#0c0e12'}; border:1px solid ${isSelected ? '#38bdf8' : '#232936'}; border-radius:8px; padding:8px 12px; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:${isSelected ? '#141a24' : '#0c0e12'}; border:1px solid ${isSelected ? '#38bdf8' : '#232936'}; border-radius:8px; padding:8px 12px; gap:8px; flex-wrap:wrap;">
             <div style="min-width:0; flex:1;">
               <div style="font-size:12.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 🎬 ${item.file.name}
               </div>
               <div style="font-size:11px; color:#64748b;">${sizeMb} MB • ⏱️ ${durMin}:${durSec}</div>
             </div>
+            ${btnSalvarGaleria}
             <button type="button" onclick="abrirKitVideoExterno(${idx})"
               style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; cursor:pointer; white-space:nowrap;">
               📋 Descrição &amp; Capítulos
@@ -5224,11 +5209,42 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       }).join('');
     }
 
+    async function salvarVideoTrocaNaGaleria(idx) {
+      const item = videosParaTrocaAudio[idx];
+      if (!item || !item.processedBlob) return;
+      const nomeBase = item.file.name.replace(/\.[^.]+$/, '');
+      const fileName = `${nomeBase}_sem_copyright.mp4`;
+      const videoFile = new File([item.processedBlob], fileName, { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
+        try {
+          await navigator.share({
+            title: item.titulo || fileName,
+            text: "Salvar vídeo com nova música na Galeria",
+            files: [videoFile]
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(item.processedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }, 1500);
+    }
+
     async function processarTrocaMusicaVideos() {
       if (videosParaTrocaAudio.length === 0) return;
       const btn = document.getElementById('btnProcessarTrocaMusica');
       const trilha = document.getElementById('trocaMusicaTrackSelect')?.value || trilhaSonoraSelecionada;
       const baixarTxt = document.getElementById('checkBaixarTxtJuntoTroca')?.checked !== false;
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (btn) {
         btn.disabled = true;
         btn.innerText = '⏳ Processando vídeos...';
@@ -5251,29 +5267,33 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
             throw new Error(errTxt || `HTTP ${resp.status}`);
           }
           const blob = await resp.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const nomeBase = item.file.name.replace(/\.[^.]+$/, '');
-          a.href = url;
-          a.download = `${nomeBase}_sem_copyright.mp4`;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => {
-            try { document.body.removeChild(a); } catch (e) {}
-            try { URL.revokeObjectURL(url); } catch (e) {}
-          }, 1500);
+          item.processedBlob = blob;
 
-          if (baixarTxt) {
-            baixarTxtKitTrocaMusica(i);
+          if (!isMobile) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const nomeBase = item.file.name.replace(/\.[^.]+$/, '');
+            a.href = url;
+            a.download = `${nomeBase}_sem_copyright.mp4`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+              try { document.body.removeChild(a); } catch (e) {}
+              try { URL.revokeObjectURL(url); } catch (e) {}
+            }, 1500);
+
+            if (baixarTxt) {
+              baixarTxtKitTrocaMusica(i);
+            }
           }
 
           item.status = 'done';
-          item.msg = '✅ Concluído e baixado!';
+          item.msg = isMobile ? '✅ Pronto! Toque em Salvar' : '✅ Concluído e baixado!';
           sucessos++;
         } catch (err) {
           console.error('Erro ao trocar música do vídeo:', err);
           item.status = 'error';
-          item.msg = '❌ Erro no FFmpeg';
+          item.msg = '❌ Erro ao processar';
         }
         renderizarListaTrocaMusica();
       }
@@ -5283,7 +5303,9 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         btn.innerText = '🚀 Trocar Música e Baixar Vídeos';
       }
       if (sucessos > 0) {
-        mostrarToast(`🎉 ${sucessos} vídeo(s) atualizado(s) com nova trilha e capítulos!`);
+        mostrarToast(isMobile
+          ? `🎉 ${sucessos} vídeo(s) pronto(s)! Toque em "📱 Salvar / Baixar" em cada um para guardar na Galeria!`
+          : `🎉 ${sucessos} vídeo(s) atualizado(s) com nova trilha e capítulos!`);
       } else {
         mostrarToast('Não foi possível processar os vídeos. Verifique se o servidor local está rodando.', true);
       }
@@ -5322,18 +5344,6 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const cardIdx = Math.min(numCards - 1, Math.floor(tempo / cDur));
       const nextIdx = Math.min(numCards - 1, cardIdx + 1);
       const tempoNoCard = tempo - (cardIdx * cDur);
-
-      // Tremor de impacto na virada de cada card
-      let shakeX = 0, shakeY = 0;
-      if (enableCinematic && tempoNoCard < 0.52) {
-        const t = tempoNoCard / 0.52;
-        const decay = Math.exp(-4.8 * t);
-        const isBattle = cards[cardIdx] && /fight|battle|vs|punch|hit|power|climax|transform|super|rage|kill|dead|blast|kamehameha|shock|secret/i.test(`${cards[cardIdx].title || ''} ${cards[cardIdx].text || ''}`);
-        const baseMult = intensity === 'intenso' ? 1.6 : (intensity === 'suave' ? 0.6 : 1.0);
-        const amp = (isBattle ? 13 : 9) * baseMult * decay;
-        shakeX = Math.sin(tempoNoCard * 42) * amp;
-        shakeY = Math.cos(tempoNoCard * 52) * (amp * 0.7);
-      }
 
       // Transição suave com deslize cinematográfico estilo Esteira Contínua
       const transDur = Math.min(0.95, cDur * 0.28);
@@ -5409,9 +5419,6 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
 
         if (posX + cardW >= -50 && posX <= 1130) {
           ctx.save();
-          if (shakeX !== 0 || shakeY !== 0) {
-            ctx.translate(shakeX, shakeY);
-          }
           if (kenBurnsZoom !== 1.0 && i === cardIdx) {
             const cX = posX + cardW / 2;
             const cYCenter = cY + (cardH * 0.38);
@@ -5911,8 +5918,12 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         cardsParaVideo.splice(midIdx, 0, criarCardSubscribeVegeta());
       }
 
+      const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
       await precarregarTodasImagens(cardsParaVideo);
-      await preRenderizarBitmapsCards(cardsParaVideo);
+      if (!isMobileDevice || cardsParaVideo.length <= 6) {
+        await preRenderizarBitmapsCards(cardsParaVideo);
+      }
 
       if (gravacaoCancelada) {
         fecharModalExportarVideo();
@@ -5920,7 +5931,6 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       }
 
       // 2. Parâmetros da timeline matemática e resolução
-      const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
       const isShorts = videoFormat === '9:16';
 
@@ -5977,10 +5987,11 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const totalScrollTime = isShorts ? scrollCardsDur : (scrollCardsDur + endScreenDur);
       const duracaoTotal = isShorts ? scrollCardsDur : (introDur + totalScrollTime);
 
-      // Carrega a trilha sonora base (sem duplicar na memória pela duração inteira do vídeo!)
+      // Carrega a trilha sonora base (no celular via HTTP, evita decodificar 160MB na RAM pois o FFmpeg do servidor faz o muxing com áudio AAC em 0.3s!)
       let dadosBaseAudio = null;
       const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
-      if (trackEscolhida !== 'none') {
+      const usarAudioViaServidorMobile = isMobileDevice && window.location.protocol.startsWith('http');
+      if (trackEscolhida !== 'none' && !usarAudioViaServidorMobile) {
         try {
           statusText.innerText = "1/3: Carregando trilha sonora otimizada...";
           dadosBaseAudio = await obterDadosBaseTrilha(trackEscolhida);
@@ -6045,6 +6056,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
 
       // 3. TENTATIVA COM WEBCODECS + MP4-MUXER (Web Worker ou OffscreenCanvas com prefer-hardware)
       let usouWebCodecs = false;
+      let usarAudioNoMuxer = false;
       const suportaWebCodecs = typeof window.VideoEncoder === 'function' && typeof window.Mp4Muxer !== 'undefined';
 
       if (suportaWebCodecs) {
@@ -6139,7 +6151,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           }
 
           let usouWorkerComSucesso = false;
-          let usarAudioNoMuxer = false;
+          usarAudioNoMuxer = false;
 
           // Tentativa A: Web Worker em segundo plano (Em Desktop; no Celular renderiza direto na thread principal para evitar clonar bitmaps na RAM)
           if (window.Worker && codecValido && !isMobileDevice) {
@@ -6266,7 +6278,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
               }
             }
 
-            const muxer = new Mp4Muxer.Muxer({
+            let muxer = new Mp4Muxer.Muxer({
               target: new Mp4Muxer.ArrayBufferTarget(),
               video: {
                 codec: 'avc',
@@ -6280,10 +6292,10 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
                   sampleRate: audioSampleRate
                 }
               } : {}),
-              fastStart: isMobileDevice ? false : 'in-memory'
+              fastStart: 'in-memory'
             });
 
-            const encoder = new VideoEncoder({
+            let encoder = new VideoEncoder({
               output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
               error: (err) => console.error("Erro VideoEncoder:", err)
             });
@@ -6556,16 +6568,19 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       }
 
       // 4.5. OTIMIZAÇÃO AUTOMÁTICA VIA SERVIDOR (FFMPEG)
-      // Apenas acionado no Desktop para WebM. No Celular NUNCA faz upload automático no final para não reiniciar a aba por memória
-      const precisaOtimizarFfmpeg = (extensao === 'webm') && window.location.protocol.startsWith('http') && !isMobileDevice;
+      // Garante áudio AAC estéreo real e MP4 compatível com Galeria do iPhone/Android e YouTube
+      const precisaOtimizarFfmpeg = window.location.protocol.startsWith('http') && (
+        extensao === 'webm' ||
+        (trackEscolhida !== 'none' && (!usarAudioNoMuxer || usarAudioViaServidorMobile))
+      );
 
       if (precisaOtimizarFfmpeg) {
         try {
-          statusText.innerText = "🚀 Finalizando áudio e compatibilidade YouTube (FFmpeg)...";
+          statusText.innerText = "🚀 Finalizando áudio AAC e compatibilidade Galeria/YouTube (FFmpeg)...";
           progressFill.style.width = "98%";
 
           const abortCtrl = new AbortController();
-          const timerAbort = setTimeout(() => abortCtrl.abort(), 15000);
+          const timerAbort = setTimeout(() => abortCtrl.abort(), 45000);
 
           const respProc = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
             method: 'POST',

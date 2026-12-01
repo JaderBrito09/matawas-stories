@@ -181,6 +181,7 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                 v_codec_args = ["-c:v", "copy"] if copiar_video else [
                     "-c:v", "libx264",
                     "-pix_fmt", "yuv420p",
+                    "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
                     "-preset", "ultrafast",
                     "-crf", "21"
                 ]
@@ -191,7 +192,8 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                         "-i", temp_in.name,
                         "-stream_loop", "-1", "-i", trilha_path,
                         "-map", "0:v:0",
-                        "-map", "1:a:0"
+                        "-map", "1:a:0",
+                        "-sn", "-dn"
                     ] + v_codec_args + [
                         "-t", str(duracao),
                         "-filter:a", f"afade=t=out:st={fade_start:.2f}:d=1.5",
@@ -204,7 +206,8 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     cmd = [
                         "ffmpeg", "-y",
-                        "-i", temp_in.name
+                        "-i", temp_in.name,
+                        "-sn", "-dn"
                     ] + v_codec_args + [
                         "-c:a", "aac",
                         "-b:a", "192k",
@@ -213,7 +216,9 @@ class MatawasRequestHandler(http.server.SimpleHTTPRequestHandler):
                         temp_out.name
                     ]
 
-                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+                if proc.returncode != 0:
+                    raise RuntimeError(proc.stderr.decode("utf-8", errors="ignore")[-400:])
 
                 with open(temp_out.name, "rb") as f:
                     final_bytes = f.read()
