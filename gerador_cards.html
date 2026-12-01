@@ -1886,16 +1886,16 @@
 
   <!-- MODAL: TROCAR MÚSICA DE VÍDEO PRONTO (BATCH SEM PERDA DE QUALIDADE) -->
   <div class="modal-overlay" id="modalTrocarMusicaVideo" style="display:none;">
-    <div class="modal-box" style="max-width: 680px; width: 95%; max-height: 90vh; overflow-y: auto; text-align: left; padding: 22px;">
+    <div class="modal-box" style="max-width: 740px; width: 95%; max-height: 92vh; overflow-y: auto; text-align: left; padding: 22px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 style="margin:0; font-size:20px; color:#2ed573; display:flex; align-items:center; gap:8px;">
-          <span>🎵</span> Trocar Música de Vídeo Pronto (Sem Copyright)
+          <span>🎵</span> Trocar Música de Vídeo Pronto + Descrição &amp; Capítulos
         </h3>
         <button type="button" onclick="fecharModalTrocarMusicaVideo()" style="background:transparent; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
       </div>
 
       <p style="font-size:13px; color:#94a3b8; margin:0 0 14px 0; line-height:1.45;">
-        Não precisa refazer seus vídeos! Envie <strong>um ou vários arquivos de vídeo (.mp4, .mov, .webm)</strong> e o estúdio remove 100% do áudio antigo com copyright e aplica a nova trilha sonora sem perder a qualidade original do vídeo.
+        Não precisa refazer seus vídeos! Envie <strong>um ou vários arquivos de vídeo (.mp4, .mov, .webm)</strong> e o estúdio remove 100% do áudio antigo com copyright, aplica a nova trilha sonora sem perder a qualidade e já gera a <strong>Descrição SEO com Capítulos Automáticos</strong> para cada vídeo.
       </p>
 
       <div style="background:#11141b; border:1px solid #282f3a; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
@@ -1908,14 +1908,59 @@
       </div>
 
       <div id="trocaMusicaDropZone" onclick="document.getElementById('trocaMusicaInput').click()"
-        style="border:2px dashed #2ed573; background:rgba(46, 213, 115, 0.06); border-radius:12px; padding:24px 16px; text-align:center; cursor:pointer; margin-bottom:14px; transition:all 0.2s;">
-        <div style="font-size:28px; margin-bottom:6px;">🎬</div>
+        style="border:2px dashed #2ed573; background:rgba(46, 213, 115, 0.06); border-radius:12px; padding:20px 16px; text-align:center; cursor:pointer; margin-bottom:14px; transition:all 0.2s;">
+        <div style="font-size:26px; margin-bottom:4px;">🎬</div>
         <div style="font-size:14px; font-weight:700; color:#fff; margin-bottom:4px;">Clique aqui para selecionar seus vídeos (pode escolher vários de uma vez!)</div>
         <div style="font-size:11.5px; color:#94a3b8;">Formatos aceitos: MP4, MOV, WebM • Processamento instantâneo via FFmpeg</div>
         <input type="file" id="trocaMusicaInput" accept="video/*" multiple style="display:none;" onchange="selecionarVideosParaTrocaAudio(this.files)">
       </div>
 
-      <div id="trocaMusicaLista" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px; max-height:220px; overflow-y:auto;"></div>
+      <div id="trocaMusicaLista" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px; max-height:190px; overflow-y:auto;"></div>
+
+      <!-- ÁREA DE DESCRIÇÃO & CAPÍTULOS PARA O VÍDEO SELECIONADO -->
+      <div id="trocaMusicaKitArea" style="display:none; background:#11141b; border:1px solid #38bdf8; border-radius:12px; padding:14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <strong style="color:#38bdf8; font-size:13.5px;">📋 Descrição &amp; Capítulos YouTube — <span id="trocaKitNomeArquivo" style="color:#fff;"></span></strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="copiarDescricaoTrocaMusica()" style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; font-size:11px; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer;">
+              📋 Copiar Descrição
+            </button>
+            <button type="button" onclick="baixarTxtKitTrocaMusica()" style="background:#1e293b; border:1px solid #4ade80; color:#4ade80; font-size:11px; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer;">
+              💾 Baixar .TXT
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Título / Tema do Vídeo (edite para personalizar a descrição):</label>
+          <input type="text" id="trocaKitTituloInput" oninput="atualizarKitVideoSelecionado()"
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; padding:7px 10px; font-size:12.5px; font-weight:700;">
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:10px; margin-bottom:8px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label style="font-size:11px; color:#fbbf24; font-weight:700;">⏱️ Capítulos (45s+):</label>
+              <button type="button" onclick="copiarTextoElemento('trocaKitCapitulosText', 'Capítulos copiados!')" style="background:transparent; border:none; color:#fbbf24; font-size:10.5px; font-weight:700; cursor:pointer;">📋 Copiar</button>
+            </div>
+            <textarea id="trocaKitCapitulosText" rows="6" oninput="sincronizarCapitulosNaDescricaoTroca()"
+              style="width:100%; background:#0c0e12; border:1px solid #232936; border-radius:6px; color:#e2e8f0; font-family:monospace; font-size:11.5px; padding:8px; resize:vertical;"></textarea>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label style="font-size:11px; color:#4ade80; font-weight:700;">📝 Descrição Completa (Pronta para Colar):</label>
+              <button type="button" onclick="copiarDescricaoTrocaMusica()" style="background:transparent; border:none; color:#4ade80; font-size:10.5px; font-weight:700; cursor:pointer;">📋 Copiar</button>
+            </div>
+            <textarea id="trocaKitDescricaoText" rows="6"
+              style="width:100%; background:#0c0e12; border:1px solid #232936; border-radius:6px; color:#e2e8f0; font-family:inherit; font-size:11.5px; padding:8px; resize:vertical;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; margin-bottom:14px; cursor:pointer;">
+        <input type="checkbox" id="checkBaixarTxtJuntoTroca" checked style="width:16px; height:16px; accent-color:#38bdf8; cursor:pointer;">
+        <span>💾 Baixar automaticamente o arquivo <strong>.TXT (Descrição + Capítulos + Tags)</strong> junto com cada vídeo</span>
+      </label>
 
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn-secondary" style="padding:10px 16px;" onclick="fecharModalTrocarMusicaVideo()">Fechar</button>
@@ -4885,15 +4930,106 @@ ${kit.descricaoEspanhol}
 
     /* ========================================================
        TROCAR MÚSICA DE VÍDEO PRONTO (BATCH VIA FFMPEG NO SERVIDOR)
+       + GERADOR DE DESCRIÇÃO E CAPÍTULOS AUTOMÁTICOS
        ======================================================== */
     let videosParaTrocaAudio = [];
+    let videoSelecionadoKitIdx = 0;
+
+    function limparTituloDoNomeArquivo(filename) {
+      return (filename || 'Dragon Ball What If Story')
+        .replace(/\.[^.]+$/, '')
+        .replace(/(_sem_copyright|_nova_musica|_youtube|_final|_1080p|_720p)/gi, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Dragon Ball What If Story';
+    }
+
+    function obterDuracaoArquivoVideo(file) {
+      return new Promise(resolve => {
+        try {
+          const url = URL.createObjectURL(file);
+          const vid = document.createElement('video');
+          vid.preload = 'metadata';
+          vid.onloadedmetadata = () => {
+            const d = isFinite(vid.duration) ? vid.duration : 180;
+            URL.revokeObjectURL(url);
+            resolve(d);
+          };
+          vid.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(180);
+          };
+          vid.src = url;
+        } catch (e) {
+          resolve(180);
+        }
+      });
+    }
+
+    function gerarCapitulosPorDuracao(duracaoSec) {
+      const total = Math.max(30, Math.round(duracaoSec || 180));
+      const nomesCapitulos = [
+        "The Turning Point",
+        "A Hidden Truth",
+        "The Confrontation",
+        "Unleashed Power",
+        "The Awakening",
+        "Desperate Battle",
+        "Shocking Revelation",
+        "Final Clash"
+      ];
+      const chapters = ["00:00 - Introduction"];
+      const intervalo = Math.max(45, Math.floor(total / 5));
+      let t = intervalo;
+      let idx = 0;
+      while (t < total - 20) {
+        const mm = String(Math.floor(t / 60)).padStart(2, '0');
+        const ss = String(t % 60).padStart(2, '0');
+        chapters.push(`${mm}:${ss} - ${nomesCapitulos[idx % nomesCapitulos.length]}`);
+        t += intervalo;
+        idx++;
+      }
+      if (chapters.length < 3 && total >= 30) {
+        const mid = Math.floor(total * 0.45);
+        const end = Math.floor(total * 0.85);
+        chapters.length = 0;
+        chapters.push("00:00 - Introduction");
+        chapters.push(`${String(Math.floor(mid / 60)).padStart(2, '0')}:${String(mid % 60).padStart(2, '0')} - The Turning Point`);
+        chapters.push(`${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')} - Climax & Resolution`);
+      } else if (total >= 60) {
+        const finalT = Math.max(45, total - 15);
+        const mmF = String(Math.floor(finalT / 60)).padStart(2, '0');
+        const ssF = String(finalT % 60).padStart(2, '0');
+        chapters.push(`${mmF}:${ssF} - Climax & Final Resolution`);
+      }
+      return chapters.join('\n');
+    }
+
+    function montarDescricaoParaVideoExterno(titulo, capitulos) {
+      return `${titulo.toUpperCase()}
+An epic alternative Dragon Ball manga story inspired by the Goku Show style!
+
+⏱️ CHAPTERS:
+${capitulos}
+
+🔔 SUBSCRIBE & TURN ON NOTIFICATIONS!
+Drop a Like 👍 and comment below what you think about this story and what should happen in the next episode!
+
+🎵 Soundtrack: Original Soundtrack (Deep Flute Journey & Rising Soul)
+🎨 Visual Style: Dragon Ball Manga Stories / Goku Show HD Style
+
+#DragonBall #GokuShow #WhatIfDragonBall #AlternativeDragonBalls #AnimeStories #MangaStories #DBZ #DragonBallSuper`;
+    }
 
     function abrirModalTrocarMusicaVideo() {
       const modal = document.getElementById('modalTrocarMusicaVideo');
       if (!modal) return;
       videosParaTrocaAudio = [];
+      videoSelecionadoKitIdx = 0;
       const inp = document.getElementById('trocaMusicaInput');
       if (inp) inp.value = '';
+      const kitArea = document.getElementById('trocaMusicaKitArea');
+      if (kitArea) kitArea.style.display = 'none';
 
       // Sincroniza opções do seletor principal de trilhas
       const selOrig = document.getElementById('videoAudioTrackSelect');
@@ -4920,15 +5056,122 @@ ${kit.descricaoEspanhol}
       if (modal) modal.style.display = 'none';
     }
 
-    function selecionarVideosParaTrocaAudio(fileList) {
+    async function selecionarVideosParaTrocaAudio(fileList) {
       if (!fileList || fileList.length === 0) return;
-      videosParaTrocaAudio = Array.from(fileList).map((f, idx) => ({
-        id: idx,
-        file: f,
-        status: 'pending',
-        msg: 'Aguardando'
+      videosParaTrocaAudio = Array.from(fileList).map((f, idx) => {
+        const tituloInicial = limparTituloDoNomeArquivo(f.name);
+        const caps = gerarCapitulosPorDuracao(180);
+        return {
+          id: idx,
+          file: f,
+          duration: 180,
+          titulo: tituloInicial,
+          capitulos: caps,
+          descricao: montarDescricaoParaVideoExterno(tituloInicial, caps),
+          status: 'pending',
+          msg: 'Aguardando'
+        };
+      });
+      videoSelecionadoKitIdx = 0;
+      renderizarListaTrocaMusica();
+      abrirKitVideoExterno(0);
+
+      // Detecta a duração real de cada vídeo em paralelo para capítulos 100% precisos
+      await Promise.all(videosParaTrocaAudio.map(async (item, idx) => {
+        const dur = await obterDuracaoArquivoVideo(item.file);
+        item.duration = dur;
+        item.capitulos = gerarCapitulosPorDuracao(dur);
+        item.descricao = montarDescricaoParaVideoExterno(item.titulo, item.capitulos);
+        if (idx === videoSelecionadoKitIdx) {
+          abrirKitVideoExterno(idx);
+        }
       }));
       renderizarListaTrocaMusica();
+    }
+
+    function abrirKitVideoExterno(idx) {
+      const item = videosParaTrocaAudio[idx];
+      const kitArea = document.getElementById('trocaMusicaKitArea');
+      if (!item || !kitArea) return;
+      videoSelecionadoKitIdx = idx;
+      kitArea.style.display = 'block';
+      document.getElementById('trocaKitNomeArquivo').innerText = item.file.name;
+      document.getElementById('trocaKitTituloInput').value = item.titulo;
+      document.getElementById('trocaKitCapitulosText').value = item.capitulos;
+      document.getElementById('trocaKitDescricaoText').value = item.descricao;
+      renderizarListaTrocaMusica();
+    }
+
+    function atualizarKitVideoSelecionado() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (!item) return;
+      item.titulo = document.getElementById('trocaKitTituloInput').value.trim() || limparTituloDoNomeArquivo(item.file.name);
+      item.capitulos = document.getElementById('trocaKitCapitulosText').value;
+      item.descricao = montarDescricaoParaVideoExterno(item.titulo, item.capitulos);
+      document.getElementById('trocaKitDescricaoText').value = item.descricao;
+    }
+
+    function sincronizarCapitulosNaDescricaoTroca() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (!item) return;
+      item.capitulos = document.getElementById('trocaKitCapitulosText').value;
+      item.descricao = montarDescricaoParaVideoExterno(item.titulo, item.capitulos);
+      document.getElementById('trocaKitDescricaoText').value = item.descricao;
+    }
+
+    function copiarDescricaoTrocaMusica() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      const texto = document.getElementById('trocaKitDescricaoText')?.value || item?.descricao || '';
+      copiarTexto(texto, 'Descrição com capítulos copiada!');
+    }
+
+    function formatarTxtKitVideoExterno(item) {
+      return `=====================================================
+YOUTUBE KIT - ${item.titulo.toUpperCase()}
+=====================================================
+
+🎯 TITLE:
+${item.titulo}
+
+------------------------------------------------------
+⏱️ CHAPTERS:
+------------------------------------------------------
+${item.capitulos}
+
+------------------------------------------------------
+📝 FULL DESCRIPTION (READY TO PASTE):
+------------------------------------------------------
+${item.descricao}
+
+------------------------------------------------------
+🏷️ TAGS:
+------------------------------------------------------
+dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dragon balls, manga stories, dragon ball stories, anime what if, dbz, dragon ball super
+`;
+    }
+
+    function baixarTxtKitTrocaMusica(idxOverride = null) {
+      const idx = typeof idxOverride === 'number' ? idxOverride : videoSelecionadoKitIdx;
+      const item = videosParaTrocaAudio[idx];
+      if (!item) return;
+      const descAtual = idx === videoSelecionadoKitIdx
+        ? (document.getElementById('trocaKitDescricaoText')?.value || item.descricao)
+        : item.descricao;
+      item.descricao = descAtual;
+      const texto = formatarTxtKitVideoExterno(item);
+      const nomeBase = item.file.name.replace(/\.[^.]+$/, '');
+      const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${nomeBase}_youtube_kit.txt`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }, 1000);
+      if (idxOverride === null) mostrarToast(`📄 Arquivo ${nomeBase}_youtube_kit.txt salvo!`);
     }
 
     function renderizarListaTrocaMusica() {
@@ -4952,20 +5195,27 @@ ${kit.descricaoEspanhol}
         btn.style.cursor = 'pointer';
       }
 
-      lista.innerHTML = videosParaTrocaAudio.map(item => {
+      lista.innerHTML = videosParaTrocaAudio.map((item, idx) => {
         const sizeMb = (item.file.size / (1024 * 1024)).toFixed(1);
+        const durMin = String(Math.floor(item.duration / 60)).padStart(2, '0');
+        const durSec = String(Math.round(item.duration % 60)).padStart(2, '0');
+        const isSelected = idx === videoSelecionadoKitIdx;
         let badgeColor = '#94a3b8';
         if (item.status === 'processing') badgeColor = '#fbbf24';
         if (item.status === 'done') badgeColor = '#2ed573';
         if (item.status === 'error') badgeColor = '#ef4444';
         return `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:#0c0e12; border:1px solid #232936; border-radius:8px; padding:8px 12px; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:${isSelected ? '#141a24' : '#0c0e12'}; border:1px solid ${isSelected ? '#38bdf8' : '#232936'}; border-radius:8px; padding:8px 12px; gap:10px;">
             <div style="min-width:0; flex:1;">
               <div style="font-size:12.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 🎬 ${item.file.name}
               </div>
-              <div style="font-size:11px; color:#64748b;">${sizeMb} MB</div>
+              <div style="font-size:11px; color:#64748b;">${sizeMb} MB • ⏱️ ${durMin}:${durSec}</div>
             </div>
+            <button type="button" onclick="abrirKitVideoExterno(${idx})"
+              style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; cursor:pointer; white-space:nowrap;">
+              📋 Descrição &amp; Capítulos
+            </button>
             <span style="font-size:11.5px; font-weight:700; color:${badgeColor}; white-space:nowrap;">
               ${item.msg}
             </span>
@@ -4978,13 +5228,15 @@ ${kit.descricaoEspanhol}
       if (videosParaTrocaAudio.length === 0) return;
       const btn = document.getElementById('btnProcessarTrocaMusica');
       const trilha = document.getElementById('trocaMusicaTrackSelect')?.value || trilhaSonoraSelecionada;
+      const baixarTxt = document.getElementById('checkBaixarTxtJuntoTroca')?.checked !== false;
       if (btn) {
         btn.disabled = true;
         btn.innerText = '⏳ Processando vídeos...';
       }
 
       let sucessos = 0;
-      for (const item of videosParaTrocaAudio) {
+      for (let i = 0; i < videosParaTrocaAudio.length; i++) {
+        const item = videosParaTrocaAudio[i];
         item.status = 'processing';
         item.msg = '⏳ Trocando áudio...';
         renderizarListaTrocaMusica();
@@ -5011,6 +5263,10 @@ ${kit.descricaoEspanhol}
             try { URL.revokeObjectURL(url); } catch (e) {}
           }, 1500);
 
+          if (baixarTxt) {
+            baixarTxtKitTrocaMusica(i);
+          }
+
           item.status = 'done';
           item.msg = '✅ Concluído e baixado!';
           sucessos++;
@@ -5027,7 +5283,7 @@ ${kit.descricaoEspanhol}
         btn.innerText = '🚀 Trocar Música e Baixar Vídeos';
       }
       if (sucessos > 0) {
-        mostrarToast(`🎉 ${sucessos} vídeo(s) atualizado(s) com a nova trilha sem perda de qualidade!`);
+        mostrarToast(`🎉 ${sucessos} vídeo(s) atualizado(s) com nova trilha e capítulos!`);
       } else {
         mostrarToast('Não foi possível processar os vídeos. Verifique se o servidor local está rodando.', true);
       }
