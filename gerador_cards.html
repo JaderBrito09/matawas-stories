@@ -1955,6 +1955,72 @@
               style="width:100%; background:#0c0e12; border:1px solid #232936; border-radius:6px; color:#e2e8f0; font-family:inherit; font-size:11.5px; padding:8px; resize:vertical;"></textarea>
           </div>
         </div>
+
+        <!-- ÁREA DE CRIAÇÃO DE THUMBNAIL A PARTIR DOS CARDS DO VÍDEO ENVIADO -->
+        <div id="trocaMusicaThumbArea" style="margin-top:12px; padding-top:12px; border-top:1px solid #232936;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="color:#f59e0b; font-size:13px;">🔥 Criar Thumbnail com os Cards deste Vídeo</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <select id="trocaThumbCropMode" onchange="reextrairCardsThumbSeJaExtraido()"
+                style="background:#0c0e12; border:1px solid #334155; color:#e2e8f0; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px;">
+                <option value="card" selected>🎴 Recortar Arte do Card (Auto)</option>
+                <option value="full">🖼️ Quadro Inteiro do Vídeo</option>
+              </select>
+              <button type="button" id="btnExtrairCardsVideoTroca" onclick="extrairCardsDoVideoExterno()"
+                style="background:linear-gradient(135deg, #f59e0b, #d97706); border:none; color:#0b0e14; font-size:11.5px; font-weight:800; padding:5px 12px; border-radius:6px; cursor:pointer;">
+                🎞️ Extrair Cards do Vídeo
+              </button>
+            </div>
+          </div>
+
+          <div id="trocaThumbStatusText" style="font-size:11.5px; color:#94a3b8; margin-bottom:8px;">
+            Clique em <strong>"Extrair Cards do Vídeo"</strong> para capturar automaticamente os cards do vídeo enviado e montar sua Thumbnail 1280x720 estilo Goku Show!
+          </div>
+
+          <!-- Seletor dos 3 Quadros + Galeria de Cards Extraídos -->
+          <div id="trocaThumbPickerWrap" style="display:none;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+              <span style="font-size:11px; color:#94a3b8; font-weight:700;">Escolhendo para:</span>
+              <button type="button" id="trocaThumbSlotBtn0" onclick="selecionarSlotAtivoThumbVideo(0)"
+                style="background:#f59e0b; color:#0b0e14; border:1px solid #f59e0b; font-size:11px; font-weight:800; padding:4px 10px; border-radius:6px; cursor:pointer;">
+                1️⃣ Quadro 1 (Início)
+              </button>
+              <button type="button" id="trocaThumbSlotBtn1" onclick="selecionarSlotAtivoThumbVideo(1)"
+                style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; font-size:11px; font-weight:700; padding:4px 10px; border-radius:6px; cursor:pointer;">
+                2️⃣ Quadro 2 (Meio)
+              </button>
+              <button type="button" id="trocaThumbSlotBtn2" onclick="selecionarSlotAtivoThumbVideo(2)"
+                style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; font-size:11px; font-weight:700; padding:4px 10px; border-radius:6px; cursor:pointer;">
+                3️⃣ Quadro 3 (Clímax)
+              </button>
+            </div>
+
+            <!-- Prévia rápida dos 3 quadros escolhidos -->
+            <div id="trocaThumbSelectedPreview" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px;"></div>
+
+            <!-- Galeria dos cards extraídos -->
+            <div id="trocaThumbCardsGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap:6px; max-height:190px; overflow-y:auto; padding:6px; background:#0c0e12; border:1px solid #232936; border-radius:8px; margin-bottom:10px;"></div>
+
+            <!-- Captura manual de qualquer segundo do vídeo -->
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#0c0e12; border:1px solid #232936; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+              <span style="font-size:11px; color:#cbd5e1; font-weight:700; white-space:nowrap;">⏱️ Capturar momento exato:</span>
+              <input type="range" id="trocaThumbManualTimeRange" min="0" max="100" value="50" oninput="atualizarLabelTempoManualThumb()"
+                style="flex:1; min-width:110px; accent-color:#f59e0b;">
+              <span id="trocaThumbManualTimeLabel" style="font-size:11px; color:#fbbf24; font-family:monospace; font-weight:700; min-width:44px;">00:00</span>
+              <button type="button" onclick="capturarCardManualNoTempoVideo()"
+                style="background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:11px; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer; white-space:nowrap;">
+                ➕ Capturar Card
+              </button>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+              <button type="button" onclick="enviarCardsVideoParaThumbnailMaker()"
+                style="background:linear-gradient(135deg, #ff4757, #f59e0b); border:none; color:#fff; font-size:12.5px; font-weight:800; padding:8px 16px; border-radius:8px; cursor:pointer; box-shadow:0 4px 14px rgba(245, 158, 11, 0.28);">
+                🔥 Abrir no Thumbnail Maker (Goku Show) com estes 3 Cards
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; margin-bottom:14px; cursor:pointer;">
@@ -5151,6 +5217,15 @@ Drop a Like 👍 and comment below what you think about this story and what shou
       renderizarListaTrocaMusica();
     }
 
+    let trocaThumbSlotAtivo = 0;
+
+    function formatarTempoCurtoSeg(seg) {
+      const s = Math.max(0, Math.floor(seg || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
     function abrirKitVideoExterno(idx) {
       const item = videosParaTrocaAudio[idx];
       const kitArea = document.getElementById('trocaMusicaKitArea');
@@ -5161,7 +5236,433 @@ Drop a Like 👍 and comment below what you think about this story and what shou
       document.getElementById('trocaKitTituloInput').value = item.titulo;
       document.getElementById('trocaKitCapitulosText').value = item.capitulos;
       document.getElementById('trocaKitDescricaoText').value = item.descricao;
+      atualizarUITrocaThumbVideo();
       renderizarListaTrocaMusica();
+    }
+
+    function atualizarUITrocaThumbVideo() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      const pickerWrap = document.getElementById('trocaThumbPickerWrap');
+      const statusEl = document.getElementById('trocaThumbStatusText');
+      const rangeEl = document.getElementById('trocaThumbManualTimeRange');
+      if (!item || !pickerWrap || !statusEl) return;
+
+      if (rangeEl) {
+        rangeEl.max = Math.max(1, Math.floor(item.duration || 60));
+        rangeEl.value = Math.floor((item.duration || 60) * 0.5);
+        atualizarLabelTempoManualThumb();
+      }
+
+      if (!item.extractedCards || item.extractedCards.length === 0) {
+        pickerWrap.style.display = 'none';
+        statusEl.innerHTML = 'Clique em <strong>"Extrair Cards do Vídeo"</strong> para capturar automaticamente os cards do vídeo enviado e montar sua Thumbnail 1280x720 estilo Goku Show!';
+        return;
+      }
+
+      pickerWrap.style.display = 'block';
+      statusEl.innerHTML = `✅ <strong>${item.extractedCards.length} cards capturados</strong> do vídeo! Clique em <strong>Quadro 1, 2 ou 3</strong> abaixo e toque em qualquer card para escolher:`;
+      renderizarGaleriaCardsThumbVideo();
+    }
+
+    function atualizarLabelTempoManualThumb() {
+      const rangeEl = document.getElementById('trocaThumbManualTimeRange');
+      const lbl = document.getElementById('trocaThumbManualTimeLabel');
+      if (rangeEl && lbl) {
+        lbl.innerText = formatarTempoCurtoSeg(parseFloat(rangeEl.value) || 0);
+      }
+    }
+
+    function selecionarSlotAtivoThumbVideo(slotIdx) {
+      trocaThumbSlotAtivo = slotIdx;
+      for (let i = 0; i < 3; i++) {
+        const b = document.getElementById(`trocaThumbSlotBtn${i}`);
+        if (!b) continue;
+        if (i === slotIdx) {
+          b.style.background = '#f59e0b';
+          b.style.color = '#0b0e14';
+          b.style.borderColor = '#f59e0b';
+          b.style.fontWeight = '800';
+        } else {
+          b.style.background = '#1e293b';
+          b.style.color = '#cbd5e1';
+          b.style.borderColor = '#334155';
+          b.style.fontWeight = '700';
+        }
+      }
+    }
+
+    function atribuirCardExtraidoAoSlot(cardIdx) {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (!item || !item.extractedCards || !item.extractedCards[cardIdx]) return;
+      if (!Array.isArray(item.selectedThumbIndices)) item.selectedThumbIndices = [0, 0, 0];
+      item.selectedThumbIndices[trocaThumbSlotAtivo] = cardIdx;
+      // Avança automaticamente para o próximo slot para agilizar a escolha dos 3 quadros
+      selecionarSlotAtivoThumbVideo((trocaThumbSlotAtivo + 1) % 3);
+      renderizarGaleriaCardsThumbVideo();
+    }
+
+    function renderizarGaleriaCardsThumbVideo() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      const previewEl = document.getElementById('trocaThumbSelectedPreview');
+      const gridEl = document.getElementById('trocaThumbCardsGrid');
+      if (!item || !item.extractedCards || !previewEl || !gridEl) return;
+
+      const sel = item.selectedThumbIndices || [0, 0, 0];
+      const labels = ['1️⃣ Quadro 1 (Início)', '2️⃣ Quadro 2 (Meio)', '3️⃣ Quadro 3 (Clímax)'];
+
+      previewEl.innerHTML = [0, 1, 2].map(slot => {
+        const c = item.extractedCards[sel[slot]] || item.extractedCards[0];
+        const isAtivo = slot === trocaThumbSlotAtivo;
+        return `
+          <div onclick="selecionarSlotAtivoThumbVideo(${slot})"
+            style="cursor:pointer; background:#0c0e12; border:2px solid ${isAtivo ? '#f59e0b' : '#282f3a'}; border-radius:8px; overflow:hidden; text-align:center;">
+            <div style="aspect-ratio: 4/3; background:#000; overflow:hidden;">
+              ${c ? `<img src="${c.dataUrl}" style="width:100%; height:100%; object-fit:cover; display:block;">` : ''}
+            </div>
+            <div style="font-size:10px; font-weight:800; padding:3px 4px; color:${isAtivo ? '#fbbf24' : '#94a3b8'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${labels[slot]}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      gridEl.innerHTML = item.extractedCards.map((c, idx) => {
+        const slotsUsando = [];
+        if (sel[0] === idx) slotsUsando.push('1');
+        if (sel[1] === idx) slotsUsando.push('2');
+        if (sel[2] === idx) slotsUsando.push('3');
+        const marcado = slotsUsando.length > 0;
+        return `
+          <div onclick="atribuirCardExtraidoAoSlot(${idx})"
+            style="position:relative; cursor:pointer; border-radius:6px; overflow:hidden; border:2px solid ${marcado ? '#f59e0b' : '#1f2530'}; background:#000;">
+            <div style="aspect-ratio: 4/4.3; overflow:hidden;">
+              <img src="${c.dataUrl}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
+            </div>
+            <div style="position:absolute; bottom:2px; left:2px; background:rgba(0,0,0,0.78); color:#e2e8f0; font-size:9.5px; font-family:monospace; padding:1px 4px; border-radius:3px;">
+              ${formatarTempoCurtoSeg(c.timeSec)}
+            </div>
+            ${marcado ? `<div style="position:absolute; top:2px; right:2px; background:#f59e0b; color:#0b0e14; font-size:10px; font-weight:900; padding:1px 5px; border-radius:4px;">Q${slotsUsando.join('+')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      selecionarSlotAtivoThumbVideo(trocaThumbSlotAtivo);
+    }
+
+    // Detecta automaticamente o card central limpo (sem cortar no meio da borda escura entre cards da esteira)
+    function detectarRegiaoCardNoFrame(frameCanvas, cropMode) {
+      const vw = frameCanvas.width;
+      const vh = frameCanvas.height;
+      if (cropMode === 'full') {
+        return { sx: 0, sy: 0, sw: vw, sh: vh };
+      }
+
+      // Vídeo vertical 9:16 (Shorts): recorta a área de arte do card centralizado
+      if (vh > vw) {
+        return {
+          sx: Math.round(vw * 0.11),
+          sy: Math.round(vh * 0.09),
+          sw: Math.round(vw * 0.78),
+          sh: Math.round(vh * 0.49)
+        };
+      }
+
+      // Vídeo horizontal 16:9 (Matawas Stories / Goku Show): cada card ocupa ~32.3% da largura e a arte ocupa os 62.5% superiores
+      const artY = Math.round(vh * 0.022);
+      const artH = Math.round(vh * 0.625);
+      const cardW = Math.round(vw * 0.323);
+
+      try {
+        const ctx = frameCanvas.getContext('2d', { willReadFrequently: true });
+        const sampleY = Math.round(vh * 0.10);
+        const sampleH = Math.max(10, Math.round(vh * 0.45));
+        const imgData = ctx.getImageData(0, sampleY, vw, sampleH).data;
+
+        // Calcula brilho médio de cada coluna para encontrar os vãos escuros (#0f1013) entre os cards
+        const colBright = new Float32Array(vw);
+        const stepRow = Math.max(1, Math.floor(sampleH / 16));
+        let rowCount = 0;
+        for (let r = 0; r < sampleH; r += stepRow) {
+          rowCount++;
+          const rowOff = r * vw * 4;
+          for (let x = 0; x < vw; x++) {
+            const p = rowOff + x * 4;
+            colBright[x] += (imgData[p] + imgData[p + 1] + imgData[p + 2]) / 3;
+          }
+        }
+        for (let x = 0; x < vw; x++) colBright[x] /= Math.max(1, rowCount);
+
+        // Procura segmentos contínuos não-escuros (cards completos) e escolhe o mais próximo do centro
+        const segmentos = [];
+        let emCard = false;
+        let ini = 0;
+        for (let x = 0; x < vw; x++) {
+          const claro = colBright[x] > 24;
+          if (claro && !emCard) {
+            emCard = true;
+            ini = x;
+          } else if (!claro && emCard) {
+            emCard = false;
+            const larg = x - ini;
+            if (larg >= vw * 0.25 && larg <= vw * 0.37) {
+              segmentos.push({ sx: ini, sw: larg, centro: ini + larg / 2 });
+            }
+          }
+        }
+        if (emCard) {
+          const larg = vw - ini;
+          if (larg >= vw * 0.25 && larg <= vw * 0.37) {
+            segmentos.push({ sx: ini, sw: larg, centro: ini + larg / 2 });
+          }
+        }
+
+        if (segmentos.length > 0) {
+          segmentos.sort((a, b) => Math.abs(a.centro - vw / 2) - Math.abs(b.centro - vw / 2));
+          const melhor = segmentos[0];
+          const padX = Math.round(melhor.sw * 0.015);
+          return {
+            sx: Math.max(0, melhor.sx + padX),
+            sy: artY,
+            sw: Math.max(10, melhor.sw - padX * 2),
+            sh: artH
+          };
+        }
+      } catch (e) { }
+
+      // Fallback exato para a posição do card central da esteira 16:9
+      return {
+        sx: Math.round(vw * 0.346),
+        sy: artY,
+        sw: cardW,
+        sh: artH
+      };
+    }
+
+    function seekVideoParaTempo(videoEl, tempoSeg) {
+      return new Promise((resolve) => {
+        let finalizado = false;
+        const concluir = () => {
+          if (finalizado) return;
+          finalizado = true;
+          videoEl.removeEventListener('seeked', concluir);
+          resolve();
+        };
+        videoEl.addEventListener('seeked', concluir, { once: true });
+        setTimeout(concluir, 2200);
+        try {
+          videoEl.currentTime = Math.max(0.1, Math.min(tempoSeg, Math.max(0.2, (videoEl.duration || tempoSeg) - 0.2)));
+        } catch (e) {
+          concluir();
+        }
+      });
+    }
+
+    function capturarCardCanvasDoVideo(videoEl, frameCanvas, outCanvas, cropMode) {
+      const vw = videoEl.videoWidth || 1280;
+      const vh = videoEl.videoHeight || 720;
+      // Reduz o frame de trabalho para economizar RAM no celular (máx 960px largura)
+      const scale = Math.min(1, 960 / Math.max(vw, vh));
+      const fw = Math.max(16, Math.round(vw * scale));
+      const fh = Math.max(16, Math.round(vh * scale));
+      if (frameCanvas.width !== fw || frameCanvas.height !== fh) {
+        frameCanvas.width = fw;
+        frameCanvas.height = fh;
+      }
+      const fCtx = frameCanvas.getContext('2d', { willReadFrequently: true });
+      fCtx.drawImage(videoEl, 0, 0, fw, fh);
+
+      const rect = detectarRegiaoCardNoFrame(frameCanvas, cropMode);
+      const outMaxW = cropMode === 'full' ? 760 : 540;
+      const outScale = Math.min(1, outMaxW / rect.sw);
+      outCanvas.width = Math.max(16, Math.round(rect.sw * outScale));
+      outCanvas.height = Math.max(16, Math.round(rect.sh * outScale));
+      const oCtx = outCanvas.getContext('2d', { alpha: false });
+      oCtx.drawImage(frameCanvas, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, outCanvas.width, outCanvas.height);
+      return outCanvas.toDataURL('image/jpeg', 0.88);
+    }
+
+    async function extrairCardsDoVideoExterno(idxOverride = null) {
+      if (typeof idxOverride === 'number') {
+        abrirKitVideoExterno(idxOverride);
+      }
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (!item || !item.file) return;
+
+      const btn = document.getElementById('btnExtrairCardsVideoTroca');
+      const statusEl = document.getElementById('trocaThumbStatusText');
+      const cropMode = document.getElementById('trocaThumbCropMode')?.value || 'card';
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ Extraindo cards...';
+      }
+      if (statusEl) {
+        statusEl.innerHTML = '⏳ Lendo o vídeo e recortando os cards automaticamente...';
+      }
+
+      const videoUrl = URL.createObjectURL(item.file);
+      const videoEl = document.createElement('video');
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.preload = 'auto';
+      videoEl.src = videoUrl;
+
+      const frameCanvas = document.createElement('canvas');
+      const outCanvas = document.createElement('canvas');
+
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve(), 5000);
+          videoEl.onloadeddata = () => { clearTimeout(timer); resolve(); };
+          videoEl.onerror = () => { clearTimeout(timer); reject(new Error('Não foi possível decodificar este vídeo no navegador.')); };
+        });
+
+        const durReal = (videoEl.duration && isFinite(videoEl.duration) && videoEl.duration > 1)
+          ? videoEl.duration
+          : (item.duration || 60);
+        item.duration = durReal;
+
+        // Captura 12 pontos distribuídos entre 7% e 86% (evita intro vazia e tela final do YouTube)
+        const totalAmostras = 12;
+        const startPct = durReal > 18 ? 0.08 : 0.05;
+        const endPct = durReal > 25 ? 0.85 : 0.90;
+        const cardsExtraidos = [];
+
+        for (let i = 0; i < totalAmostras; i++) {
+          const frac = totalAmostras === 1 ? 0.5 : (i / (totalAmostras - 1));
+          const t = durReal * (startPct + frac * (endPct - startPct));
+          if (statusEl) {
+            statusEl.innerHTML = `⏳ Capturando card ${i + 1}/${totalAmostras} (${formatarTempoCurtoSeg(t)})...`;
+          }
+          await seekVideoParaTempo(videoEl, t);
+          const dataUrl = capturarCardCanvasDoVideo(videoEl, frameCanvas, outCanvas, cropMode);
+          cardsExtraidos.push({ dataUrl, timeSec: t });
+          await new Promise(r => setTimeout(r, 10));
+        }
+
+        item.extractedCards = cardsExtraidos;
+        item.extractedCropMode = cropMode;
+        const n = cardsExtraidos.length;
+        item.selectedThumbIndices = [
+          0,
+          Math.min(n - 1, Math.floor(n / 2)),
+          Math.max(0, n - 2)
+        ];
+        trocaThumbSlotAtivo = 0;
+        atualizarUITrocaThumbVideo();
+        mostrarToast(`🔥 ${n} cards extraídos do vídeo! Escolha os 3 melhores e abra no Thumbnail Maker.`);
+      } catch (err) {
+        console.error('Erro ao extrair cards do vídeo:', err);
+        if (statusEl) {
+          statusEl.innerHTML = `❌ Não foi possível extrair os cards deste vídeo (${err.message || err}).`;
+        }
+        mostrarToast('Erro ao extrair cards do vídeo.', true);
+      } finally {
+        try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) { }
+        try { URL.revokeObjectURL(videoUrl); } catch (e) { }
+        frameCanvas.width = 1; frameCanvas.height = 1;
+        outCanvas.width = 1; outCanvas.height = 1;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '🎞️ Extrair Cards do Vídeo';
+        }
+      }
+    }
+
+    function reextrairCardsThumbSeJaExtraido() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (item && item.extractedCards && item.extractedCards.length > 0) {
+        extrairCardsDoVideoExterno();
+      }
+    }
+
+    async function capturarCardManualNoTempoVideo() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      const rangeEl = document.getElementById('trocaThumbManualTimeRange');
+      if (!item || !item.file || !rangeEl) return;
+
+      const tempoAlvo = parseFloat(rangeEl.value) || 0;
+      const cropMode = document.getElementById('trocaThumbCropMode')?.value || 'card';
+      const videoUrl = URL.createObjectURL(item.file);
+      const videoEl = document.createElement('video');
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.preload = 'auto';
+      videoEl.src = videoUrl;
+
+      const frameCanvas = document.createElement('canvas');
+      const outCanvas = document.createElement('canvas');
+
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve(), 5000);
+          videoEl.onloadeddata = () => { clearTimeout(timer); resolve(); };
+          videoEl.onerror = () => { clearTimeout(timer); reject(new Error('Falha ao abrir vídeo')); };
+        });
+        await seekVideoParaTempo(videoEl, tempoAlvo);
+        const dataUrl = capturarCardCanvasDoVideo(videoEl, frameCanvas, outCanvas, cropMode);
+        if (!Array.isArray(item.extractedCards)) item.extractedCards = [];
+        item.extractedCards.push({ dataUrl, timeSec: tempoAlvo });
+        const novoIdx = item.extractedCards.length - 1;
+        if (!Array.isArray(item.selectedThumbIndices)) item.selectedThumbIndices = [novoIdx, novoIdx, novoIdx];
+        item.selectedThumbIndices[trocaThumbSlotAtivo] = novoIdx;
+        renderizarGaleriaCardsThumbVideo();
+        mostrarToast(`📸 Card de ${formatarTempoCurtoSeg(tempoAlvo)} adicionado no Quadro ${trocaThumbSlotAtivo + 1}!`);
+      } catch (err) {
+        mostrarToast('Não foi possível capturar este momento do vídeo.', true);
+      } finally {
+        try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) { }
+        try { URL.revokeObjectURL(videoUrl); } catch (e) { }
+        frameCanvas.width = 1; frameCanvas.height = 1;
+        outCanvas.width = 1; outCanvas.height = 1;
+      }
+    }
+
+    function enviarCardsVideoParaThumbnailMaker() {
+      const item = videosParaTrocaAudio[videoSelecionadoKitIdx];
+      if (!item || !item.extractedCards || item.extractedCards.length === 0) {
+        mostrarToast('Extraia os cards do vídeo primeiro!', true);
+        return;
+      }
+
+      const sel = item.selectedThumbIndices || [0, 0, 0];
+      const tituloLimpo = (document.getElementById('trocaKitTituloInput')?.value || item.titulo || '').trim();
+      if (tituloLimpo && typeof definirTituloHistoriaGlobal === 'function') {
+        definirTituloHistoriaGlobal(tituloLimpo);
+      }
+
+      const ganchosPadrao = ['WHAT IF?!', 'THE SHOCKING TRUTH!', 'ULTIMATE POWER!'];
+      const palavrasTitulo = tituloLimpo.split(/\s+/).filter(Boolean);
+      const hook1 = palavrasTitulo.length >= 3 ? palavrasTitulo.slice(0, 3).join(' ').toUpperCase() : ganchosPadrao[0];
+
+      for (let i = 0; i < 3; i++) {
+        const cardCapturado = item.extractedCards[sel[i]] || item.extractedCards[0];
+        if (!cardCapturado) continue;
+        thumbState.panels[i].customImage = cardCapturado.dataUrl;
+        thumbState.panels[i].offsetY = 0.25;
+        thumbState.panels[i].hook = i === 0 ? hook1 : ganchosPadrao[i];
+        thumbState.panels[i].alternatives = i === 0
+          ? [hook1, 'WHAT IF?!', 'THE BEGINNING!']
+          : (i === 1 ? ['THE SHOCKING TRUTH!', 'BETRAYAL?!', 'UNEXPECTED!'] : ['ULTIMATE POWER!', 'FINAL FORM!', 'NO ONE SURVIVED!']);
+
+        const inp = document.getElementById(`thumbHookText${i}`);
+        if (inp) inp.value = thumbState.panels[i].hook;
+        const rng = document.getElementById(`thumbOffsetY${i}`);
+        if (rng) rng.value = 25;
+        const lbl = document.getElementById(`thumbOffsetYVal${i}`);
+        if (lbl) lbl.innerText = '25%';
+        const badge = document.getElementById(`thumbCustomBadge${i}`);
+        if (badge) {
+          badge.innerText = '🎬 Card do Vídeo';
+          badge.style.display = 'inline-block';
+        }
+        renderizarChipsAlternativasPainel(i);
+      }
+
+      thumbState.hasAutoAnalyzed = true;
+      fecharModalTrocarMusicaVideo();
+      abrirModalThumbnailGokuShow();
+      mostrarToast('🔥 3 cards do vídeo carregados no Thumbnail Maker! Ajuste os textos e baixe sua Thumbnail 1280x720.');
     }
 
     function atualizarKitVideoSelecionado() {
@@ -5278,6 +5779,10 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
               <div style="font-size:11px; color:#64748b;">${sizeMb} MB • ⏱️ ${durMin}:${durSec}</div>
             </div>
             ${btnSalvarGaleria}
+            <button type="button" onclick="extrairCardsDoVideoExterno(${idx})"
+              style="background:rgba(245, 158, 11, 0.16); border:1px solid #f59e0b; color:#fbbf24; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; cursor:pointer; white-space:nowrap;">
+              🔥 Thumbnail
+            </button>
             <button type="button" onclick="abrirKitVideoExterno(${idx})"
               style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; cursor:pointer; white-space:nowrap;">
               📋 Descrição &amp; Capítulos
@@ -7164,10 +7669,12 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       atualizarSelectsCardsThumbnail();
 
       // Se temos cards e ainda não analisou (ou se algum painel está apontando para o card Subscribe), roda análise inteligente
+      // Não sobrescreve quando os painéis já possuem imagens personalizadas (ex: cards extraídos de um vídeo pronto!)
+      const temImagemCustom = thumbState.panels.some(p => Boolean(p.customImage));
       const apontandoSubscribe = thumbState.panels.some(p => isCardSubscribeOuMeta(cards[p.cardIndex]));
       const ganchosPadraoGenericos = thumbState.panels[0].hook === "Best Friends?" && thumbState.panels[1].hook === "The Ultimate Duo!";
 
-      if (cards && cards.length > 0 && (!thumbState.hasAutoAnalyzed || apontandoSubscribe || ganchosPadraoGenericos)) {
+      if (!temImagemCustom && cards && cards.length > 0 && (!thumbState.hasAutoAnalyzed || apontandoSubscribe || ganchosPadraoGenericos)) {
         thumbState.hasAutoAnalyzed = true;
         // Aplica heurística instantânea e se tiver API key analisa com IA
         const heuristicaInicial = analisarNarrativaHeuristicaGokuShow(cards);
