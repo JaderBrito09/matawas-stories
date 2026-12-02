@@ -3818,6 +3818,87 @@ Prompt: [Prompt de imagem em inglês]`;
       await Promise.all(promises);
     }
 
+    /* LIBERAÇÃO SEGURA DE RECURSOS DE IMAGEM DE UM CARD (CRÍTICO PARA CELULAR) */
+    function liberarImagemCard(card) {
+      if (!card) return;
+      if (card._cachedBitmap && typeof card._cachedBitmap.close === 'function') {
+        try { card._cachedBitmap.close(); } catch (e) { }
+      }
+      if (card._cachedTxtBitmap && typeof card._cachedTxtBitmap.close === 'function') {
+        try { card._cachedTxtBitmap.close(); } catch (e) { }
+      }
+      if (card._loadedImg) {
+        if (typeof card._loadedImg.close === 'function') {
+          try { card._loadedImg.close(); } catch (e) { }
+        } else if (card._loadedImg instanceof HTMLCanvasElement) {
+          try { card._loadedImg.width = 1; card._loadedImg.height = 1; } catch (e) { }
+        } else if (card._loadedImg instanceof HTMLImageElement) {
+          try { card._loadedImg.src = ''; } catch (e) { }
+        }
+      }
+      card._cachedBitmap = null;
+      card._cachedTxtBitmap = null;
+      card._loadedImg = null;
+    }
+
+    /* CARREGAMENTO REDUZIDO DE IMAGEM PARA CELULAR (Consome ~1MB por card em vez de 8-16MB) */
+    async function carregarImagemCardReduzida(card, maxW = 540, maxH = 600) {
+      if (!card || !card.image || card._loadedImg) return;
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const natW = img.naturalWidth || img.width || maxW;
+            const natH = img.naturalHeight || img.height || maxH;
+            const ratio = Math.min(1, maxW / natW, maxH / natH);
+            const dw = Math.max(1, Math.round(natW * ratio));
+            const dh = Math.max(1, Math.round(natH * ratio));
+            const c = document.createElement('canvas');
+            c.width = dw;
+            c.height = dh;
+            const cCtx = c.getContext('2d', { alpha: false });
+            cCtx.drawImage(img, 0, 0, dw, dh);
+            card._loadedImg = c;
+          } catch (e) {
+            card._loadedImg = img;
+          } finally {
+            if (card._loadedImg !== img) {
+              try { img.src = ''; } catch (e) { }
+            }
+            resolve();
+          }
+        };
+        img.onerror = () => {
+          try { img.src = ''; } catch (e) { }
+          resolve();
+        };
+        img.src = card.image;
+      });
+    }
+
+    /* JANELA DESLIZANTE DE IMAGENS NO CELULAR (Mantém no máximo 5 cards na RAM -> ~5MB total!) */
+    async function garantirJanelaImagensMobile(listaCards, startIdx, endIdx, maxW = 540, maxH = 600) {
+      if (!Array.isArray(listaCards) || listaCards.length === 0) return;
+      const keepMin = Math.max(0, startIdx - 1);
+      const keepMax = Math.min(listaCards.length - 1, endIdx + 1);
+
+      // 1. Descarta imediatamente cards que já saíram da tela
+      for (let i = 0; i < listaCards.length; i++) {
+        if (i < keepMin || i > keepMax) {
+          if (listaCards[i]._loadedImg || listaCards[i]._cachedBitmap || listaCards[i]._cachedTxtBitmap) {
+            liberarImagemCard(listaCards[i]);
+          }
+        }
+      }
+
+      // 2. Carrega apenas os cards visíveis + 1 próximo, um por vez (zero pico de RAM)
+      for (let i = Math.max(0, startIdx); i <= keepMax; i++) {
+        if (listaCards[i] && listaCards[i].image && !listaCards[i]._loadedImg) {
+          await carregarImagemCardReduzida(listaCards[i], maxW, maxH);
+        }
+      }
+    }
+
     /* PRÉ-RENDERIZAÇÃO E CACHE DE BITMAPS (Zero recalculação de textos e fontes por frame) */
     async function preRenderizarBitmapsCards(listaCards = cards) {
       const cardW = 620;
@@ -5445,7 +5526,8 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           if (card._cachedBitmap) {
             ctx.drawImage(card._cachedBitmap, posX, cY, cardW, cardH);
           } else {
-            desenharCardNoCanvas(ctx, card, posX, cY, cardW, cardH);
+            desenharSlotImagem(ctx, card, posX, cY, cardW, cardH, 1, 1);
+            desenharSlotTexto(ctx, card, posX, cY, cardW, cardH, 1);
           }
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
           ctx.lineWidth = 2;
@@ -5587,7 +5669,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       let ext = cleanMime === 'video/webm' ? 'webm' : 'mp4';
 
       // Se for WebM e o servidor local estiver ativo, converte para MP4 com FFmpeg para o celular ler perfeitamente
-      if (ext === 'webm' && window.location.protocol.startsWith('http')) {
+      if (ext === 'webm' && await verificarServidorFfmpegDisponivel()) {
         try {
           const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
           mostrarToast("⏳ Garantindo compatibilidade MP4 do YouTube...");
@@ -5647,7 +5729,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       let cleanMime = ultimoVideoGeradoMime && ultimoVideoGeradoMime.includes('webm') ? 'video/webm' : 'video/mp4';
       let ext = cleanMime === 'video/webm' ? 'webm' : 'mp4';
 
-      if (ext === 'webm' && window.location.protocol.startsWith('http')) {
+      if (ext === 'webm' && await verificarServidorFfmpegDisponivel()) {
         try {
           const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
           const resp = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
@@ -5777,12 +5859,92 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       trocarTrilhaSonoraAtiva(val);
     }
 
-    async function obterAudioBufferTrilha(arquivoAlvo = null) {
+    let _cacheServidorFfmpeg = null;
+    async function verificarServidorFfmpegDisponivel() {
+      if (_cacheServidorFfmpeg !== null) return _cacheServidorFfmpeg;
+      if (!window.location.protocol.startsWith('http')) {
+        _cacheServidorFfmpeg = false;
+        return false;
+      }
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1500);
+        const resp = await fetch('/api/status-ffmpeg', { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) {
+          const data = await resp.json();
+          _cacheServidorFfmpeg = Boolean(data && data.ffmpeg);
+          return _cacheServidorFfmpeg;
+        }
+      } catch (e) { }
+      _cacheServidorFfmpeg = false;
+      return false;
+    }
+
+    // Target de MP4 em blocos de 2MB (evita alocação gigante contígua na RAM e crash no iPhone/Android)
+    function criarTargetMuxerEmBlocos() {
+      const SLAB_SIZE = 2 * 1024 * 1024;
+      let slabs = [];
+      let maxPos = 0;
+
+      const target = new Mp4Muxer.StreamTarget({
+        onData: (data, position) => {
+          let srcOffset = 0;
+          let destPos = position;
+          let remaining = data.byteLength;
+          while (remaining > 0) {
+            const slabIdx = Math.floor(destPos / SLAB_SIZE);
+            const slabOff = destPos % SLAB_SIZE;
+            while (slabs.length <= slabIdx) {
+              slabs.push(new Uint8Array(SLAB_SIZE));
+            }
+            const toCopy = Math.min(remaining, SLAB_SIZE - slabOff);
+            slabs[slabIdx].set(data.subarray(srcOffset, srcOffset + toCopy), slabOff);
+            srcOffset += toCopy;
+            destPos += toCopy;
+            remaining -= toCopy;
+          }
+          if (position + data.byteLength > maxPos) {
+            maxPos = position + data.byteLength;
+          }
+        },
+        chunked: true,
+        chunkSize: 512 * 1024
+      });
+
+      return {
+        target,
+        toBlob: () => {
+          if (maxPos === 0 || slabs.length === 0) return new Blob([], { type: 'video/mp4' });
+          const lastSlabIdx = Math.floor((maxPos - 1) / SLAB_SIZE);
+          const lastSlabLen = maxPos - (lastSlabIdx * SLAB_SIZE);
+          const parts = [];
+          for (let i = 0; i < lastSlabIdx; i++) {
+            parts.push(slabs[i]);
+          }
+          parts.push(slabs[lastSlabIdx].subarray(0, lastSlabLen));
+          const blob = new Blob(parts, { type: 'video/mp4' });
+          slabs = [];
+          parts.length = 0;
+          maxPos = 0;
+          return blob;
+        },
+        clear: () => {
+          slabs = [];
+          maxPos = 0;
+        }
+      };
+    }
+
+    async function obterAudioBufferTrilha(arquivoAlvo = null, opcoes = {}) {
       const trackFile = arquivoAlvo || document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
       if (trackFile === 'none') return null;
 
+      const maxDurationSec = opcoes.maxDurationSec || 0;
+      const skipCache = Boolean(opcoes.skipCache);
+
       // Mantém apenas 1 trilha decodificada em cache para economizar memória RAM no celular
-      if (bufferTrilhaCache[trackFile]) {
+      if (!skipCache && maxDurationSec === 0 && bufferTrilhaCache[trackFile]) {
         return bufferTrilhaCache[trackFile];
       }
       bufferTrilhaCache = {};
@@ -5790,7 +5952,15 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       try {
         const resp = await fetch(trackFile);
         if (!resp.ok) throw new Error(`Falha ao baixar ${trackFile}`);
-        const arrayBuf = await resp.arrayBuffer();
+        let arrayBuf = await resp.arrayBuffer();
+
+        // No celular: recorta o MP3 para no máximo ~75s (~1.8MB -> ~25MB PCM em vez de 160MB!)
+        if (maxDurationSec > 0 && arrayBuf.byteLength > 1024 * 1024) {
+          const maxBytes = Math.min(arrayBuf.byteLength, Math.max(960000, Math.ceil(maxDurationSec * 25000)));
+          if (maxBytes < arrayBuf.byteLength) {
+            arrayBuf = arrayBuf.slice(0, maxBytes);
+          }
+        }
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
         if (audioCtx.state === 'suspended') {
@@ -5798,7 +5968,9 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         }
         const decoded = await audioCtx.decodeAudioData(arrayBuf);
         audioCtx.close().catch(() => { });
-        bufferTrilhaCache[trackFile] = decoded;
+        if (!skipCache && maxDurationSec === 0) {
+          bufferTrilhaCache[trackFile] = decoded;
+        }
         return decoded;
       } catch (err) {
         console.warn("Não foi possível carregar a trilha sonora:", err);
@@ -5807,8 +5979,8 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
     }
 
     // Extrai os canais base da trilha original (sem duplicar na memória pela duração inteira do vídeo!)
-    async function obterDadosBaseTrilha(arquivoAlvo = null) {
-      const audioBufferBase = await obterAudioBufferTrilha(arquivoAlvo);
+    async function obterDadosBaseTrilha(arquivoAlvo = null, opcoes = {}) {
+      const audioBufferBase = await obterAudioBufferTrilha(arquivoAlvo, opcoes);
       if (!audioBufferBase) return null;
 
       const sampleRate = audioBufferBase.sampleRate || 44100;
@@ -5895,73 +6067,41 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const progressFill = document.getElementById('progressBarFill');
       const statusText = document.getElementById('progressStatusText');
 
+      // Libera vídeo anterior da RAM imediatamente antes de iniciar nova exportação
+      ultimoVideoGeradoBlob = null;
+      if (ultimoVideoGeradoUrl) {
+        try { URL.revokeObjectURL(ultimoVideoGeradoUrl); } catch (e) { }
+        ultimoVideoGeradoUrl = null;
+      }
+
+      const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const memBadge = document.getElementById('memoryProtectionBadge');
+      if (memBadge) {
+        memBadge.innerText = isMobileDevice
+          ? '📱 Modo Anti-Crash Celular Ativo: Streaming em Blocos + Janela Máx. 5 Imagens'
+          : '⚡ Web Worker + OffscreenCanvas + Aceleração por Hardware Ativa';
+      }
+
+      // No celular: oculta a grade de cards da DOM durante a exportação para o navegador liberar VRAM das miniaturas
+      const cardsGridEl = document.getElementById('cardsGrid');
+      const cardsGridPrevDisplay = cardsGridEl ? cardsGridEl.style.display : '';
+      if (isMobileDevice && cardsGridEl) {
+        cardsGridEl.style.display = 'none';
+      }
+
       // 1. Manter tela ativa (Wake Lock no celular/desktop para evitar suspensão)
       let wakeLock = null;
       if ('wakeLock' in navigator) {
         try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { }
       }
 
-      statusText.innerText = "1/3: Sincronizando e pré-renderizando cards acelerados por hardware...";
-      progressFill.style.width = "10%";
-      if (document.fonts) {
-        try { await document.fonts.ready; } catch (e) { }
-      }
-
-      // Preparar lista de cards para o vídeo (com Card Subscribe se ativado)
-      const enableSubscribeOption = document.getElementById('enableSubscribeCardOption')?.checked !== false;
-      let cardsParaVideo = [...cards];
-      const temSubscribe = cardsParaVideo.some(c => c._isSubscribeCard || (c.text && c.text.trim().toLowerCase() === 'subscribe'));
-
-      if (enableSubscribeOption && !temSubscribe && cardsParaVideo.length >= 2) {
-        // No canal Alternative Dragon Balls o Subscribe entra no meio
-        const midIdx = cardsParaVideo.length >= 6 ? Math.max(3, Math.floor(cardsParaVideo.length / 2)) : Math.floor(cardsParaVideo.length / 2);
-        cardsParaVideo.splice(midIdx, 0, criarCardSubscribeVegeta());
-      }
-
-      const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-      await precarregarTodasImagens(cardsParaVideo);
-      if (!isMobileDevice || cardsParaVideo.length <= 6) {
-        await preRenderizarBitmapsCards(cardsParaVideo);
-      }
-
-      if (gravacaoCancelada) {
-        fecharModalExportarVideo();
-        return;
-      }
-
-      // 2. Parâmetros da timeline matemática e resolução
-      const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
-      const isShorts = videoFormat === '9:16';
-
-      let targetW = 1920;
-      let targetH = 1080;
-      if (isShorts) {
-        targetW = 1080;
-        targetH = 1920;
-      } else {
-        const resSelect = document.getElementById('videoResolutionSelect')?.value || '1080';
-        targetW = resSelect === '720' ? 1280 : 1920;
-        targetH = resSelect === '720' ? 720 : 1080;
-      }
-      const scaleRatio = isShorts ? 1 : (targetW / 1920);
-
-      // Bitrate otimizado
-      const targetBitrate = isMobileDevice
-        ? (targetW >= 1080 ? 6000000 : 3000000)
-        : (targetW >= 1080 ? 8000000 : 4500000);
+      let cardsParaVideo = [];
+      let dadosBaseAudio = null;
+      let outCanvas = null;
 
       function liberarRecursosTemporariosExportacao() {
         for (const c of cardsParaVideo) {
-          if (c._cachedBitmap && typeof c._cachedBitmap.close === 'function') {
-            try { c._cachedBitmap.close(); } catch (e) { }
-          }
-          if (c._cachedTxtBitmap && typeof c._cachedTxtBitmap.close === 'function') {
-            try { c._cachedTxtBitmap.close(); } catch (e) { }
-          }
-          c._cachedBitmap = null;
-          c._cachedTxtBitmap = null;
-          c._loadedImg = null;
+          liberarImagemCard(c);
         }
         if (isMobileDevice) {
           bufferTrilhaCache = {};
@@ -5969,683 +6109,856 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         }
       }
 
-      const cardW = 620;
-      const cardH = 1040;
-      const gap = 25;
-      const margin = 20;
-
-      const durPorCard = parseFloat(document.getElementById('videoCardDuration').value) || 5;
-      const enableIntro = !isShorts && (document.getElementById('enableIntroTransition')?.checked !== false);
-      const enableCinematicCamera = document.getElementById('enableCinematicCamera')?.checked !== false;
-      const cinematicIntensity = document.getElementById('videoCinematicIntensity')?.value || 'gokushow';
-      const endScreenDur = isShorts ? 0 : parseFloat(document.getElementById('videoEndScreenDuration')?.value || 8);
-
-      const introDur = enableIntro ? 8.2 : 0;
-      const scrollCardsDur = isShorts
-        ? (cardsParaVideo.length * durPorCard)
-        : (enableIntro ? Math.max(4, (cardsParaVideo.length - 1) * durPorCard) : (cardsParaVideo.length * durPorCard));
-      const totalScrollTime = isShorts ? scrollCardsDur : (scrollCardsDur + endScreenDur);
-      const duracaoTotal = isShorts ? scrollCardsDur : (introDur + totalScrollTime);
-
-      // Carrega a trilha sonora base (no celular via HTTP, evita decodificar 160MB na RAM pois o FFmpeg do servidor faz o muxing com áudio AAC em 0.3s!)
-      let dadosBaseAudio = null;
-      const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
-      const usarAudioViaServidorMobile = isMobileDevice && window.location.protocol.startsWith('http');
-      if (trackEscolhida !== 'none' && !usarAudioViaServidorMobile) {
-        try {
-          statusText.innerText = "1/3: Carregando trilha sonora otimizada...";
-          dadosBaseAudio = await obterDadosBaseTrilha(trackEscolhida);
-        } catch (err) {
-          console.warn("Falha ao processar trilha de áudio:", err);
+      try {
+        statusText.innerText = isMobileDevice
+          ? "1/3: Preparando modo leve anti-crash para celular..."
+          : "1/3: Sincronizando e pré-renderizando cards acelerados por hardware...";
+        progressFill.style.width = "10%";
+        if (document.fonts) {
+          try { await document.fonts.ready; } catch (e) { }
         }
-      }
 
-      const totalFaixaW = (cardsParaVideo.length * cardW) + ((cardsParaVideo.length - 1) * gap) + (margin * 2);
-      // Espaço vazio para tela final do YouTube: deixa os últimos quadros legíveis na esquerda e área vazia na direita
-      const extraScrollW = endScreenDur > 0 ? Math.round(cardW * 2 + gap) : 0;
-      const maxDeslocamento = Math.max(0, totalFaixaW - 1920 + extraScrollW);
+        // Preparar lista de cards para o vídeo (com Card Subscribe se ativado)
+        const enableSubscribeOption = document.getElementById('enableSubscribeCardOption')?.checked !== false;
+        cardsParaVideo = [...cards];
+        const temSubscribe = cardsParaVideo.some(c => c._isSubscribeCard || (c.text && c.text.trim().toLowerCase() === 'subscribe'));
 
-      const fps = parseInt(document.getElementById('videoFpsSelect')?.value || '24', 10);
-      const totalFrames = Math.round(duracaoTotal * fps);
+        if (enableSubscribeOption && !temSubscribe && cardsParaVideo.length >= 2) {
+          // No canal Alternative Dragon Balls o Subscribe entra no meio
+          const midIdx = cardsParaVideo.length >= 6 ? Math.max(3, Math.floor(cardsParaVideo.length / 2)) : Math.floor(cardsParaVideo.length / 2);
+          cardsParaVideo.splice(midIdx, 0, criarCardSubscribeVegeta());
+        }
 
-      // OffscreenCanvas para máxima velocidade sem engasgos de reflow na DOM
-      let outCanvas = null;
-      if (typeof OffscreenCanvas !== 'undefined') {
-        try { outCanvas = new OffscreenCanvas(targetW, targetH); } catch (e) { }
-      }
-      if (!outCanvas) {
-        outCanvas = document.getElementById('videoRenderCanvas');
-        outCanvas.width = targetW;
-        outCanvas.height = targetH;
-      }
-      const outCtx = outCanvas.getContext('2d', { alpha: false });
+        // 2. Parâmetros da timeline matemática e resolução
+        const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
+        const isShorts = videoFormat === '9:16';
+        const resSelect = document.getElementById('videoResolutionSelect')?.value || (isMobileDevice ? '720' : '1080');
 
-      // Função de renderização com escala automática
-      function renderizarFrameInstante(tempo) {
-        outCtx.save();
+        let targetW = 1920;
+        let targetH = 1080;
         if (isShorts) {
-          desenharQuadroShortsVertical(outCtx, cardsParaVideo, tempo, durPorCard, duracaoTotal, enableCinematicCamera, cinematicIntensity);
-        } else {
-          if (scaleRatio !== 1) {
-            outCtx.scale(scaleRatio, scaleRatio);
+          if (isMobileDevice && resSelect === '720') {
+            targetW = 720;
+            targetH = 1280;
+          } else {
+            targetW = 1080;
+            targetH = 1920;
           }
+        } else {
+          targetW = resSelect === '720' ? 1280 : 1920;
+          targetH = resSelect === '720' ? 720 : 1080;
+        }
+        const scaleRatio = isShorts ? (targetW / 1080) : (targetW / 1920);
+        const isFullHd = Math.max(targetW, targetH) >= 1920;
 
-          if (enableIntro && tempo < introDur) {
-            renderizarQuadroIntro(outCtx, cardsParaVideo, tempo, enableCinematicCamera, cinematicIntensity);
+        // Bitrate otimizado (no celular 720p usa 2.2 Mbps -> reduz em ~3x o tamanho do MP4 na RAM!)
+        const targetBitrate = isMobileDevice
+          ? (isFullHd ? 3800000 : 2200000)
+          : (isFullHd ? 8000000 : 4500000);
+
+        const cardW = 620;
+        const cardH = 1040;
+        const gap = 25;
+        const margin = 20;
+        const step = cardW + gap;
+
+        const durPorCard = parseFloat(document.getElementById('videoCardDuration').value) || 5;
+        const enableIntro = !isShorts && (document.getElementById('enableIntroTransition')?.checked !== false);
+        const enableCinematicCamera = document.getElementById('enableCinematicCamera')?.checked !== false;
+        const cinematicIntensity = document.getElementById('videoCinematicIntensity')?.value || 'gokushow';
+        const endScreenDur = isShorts ? 0 : parseFloat(document.getElementById('videoEndScreenDuration')?.value || 8);
+
+        const introDur = enableIntro ? 8.2 : 0;
+        const scrollCardsDur = isShorts
+          ? (cardsParaVideo.length * durPorCard)
+          : (enableIntro ? Math.max(4, (cardsParaVideo.length - 1) * durPorCard) : (cardsParaVideo.length * durPorCard));
+        const totalScrollTime = isShorts ? scrollCardsDur : (scrollCardsDur + endScreenDur);
+        const duracaoTotal = isShorts ? scrollCardsDur : (introDur + totalScrollTime);
+
+        const totalFaixaW = (cardsParaVideo.length * cardW) + ((cardsParaVideo.length - 1) * gap) + (margin * 2);
+        // Espaço vazio para tela final do YouTube: deixa os últimos quadros legíveis na esquerda e área vazia na direita
+        const extraScrollW = endScreenDur > 0 ? Math.round(cardW * 2 + gap) : 0;
+        const maxDeslocamento = Math.max(0, totalFaixaW - 1920 + extraScrollW);
+
+        // No Desktop: pré-carrega tudo para máxima velocidade no Web Worker.
+        // No Celular: NUNCA carrega todas as imagens de uma vez (usa janela deslizante de no máx. 5 imagens reduzidas -> ~5MB na RAM!).
+        const mobileImgMaxW = isShorts ? 600 : 480;
+        const mobileImgMaxH = isShorts ? 660 : 540;
+        let lastMobileWinStart = -1;
+        let lastMobileWinEnd = -1;
+
+        async function prepararJanelaImagensParaTempo(tempo) {
+          if (!isMobileDevice) return;
+          let firstIdx = 0;
+          let lastIdx = Math.min(cardsParaVideo.length - 1, 3);
+          if (isShorts) {
+            const cDur = durPorCard || 5;
+            const cardIdx = Math.min(cardsParaVideo.length - 1, Math.floor(tempo / cDur));
+            firstIdx = Math.max(0, cardIdx - 1);
+            lastIdx = Math.min(cardsParaVideo.length - 1, cardIdx + 2);
+          } else if (enableIntro && tempo < introDur) {
+            firstIdx = 0;
+            lastIdx = Math.min(cardsParaVideo.length - 1, 3);
           } else {
             const tempoScroll = enableIntro ? (tempo - introDur) : tempo;
             const progressoScroll = Math.min(1, Math.max(0, tempoScroll / scrollCardsDur));
-
             let progressoAjustado = progressoScroll;
             const rampa = Math.min(0.08, 1.2 / scrollCardsDur);
             if (progressoScroll < rampa && rampa > 0) {
               const t = progressoScroll / rampa;
               progressoAjustado = rampa * (t * t * (3 - 2 * t));
             }
-
             const currentScrollX = progressoAjustado * maxDeslocamento;
-            desenharQuadroEsteira(outCtx, cardsParaVideo, currentScrollX, tempoScroll, durPorCard, enableCinematicCamera, cinematicIntensity);
+            const minX = currentScrollX - cardW;
+            const maxX = currentScrollX + 1920;
+            firstIdx = Math.max(0, Math.floor((minX - margin) / step));
+            lastIdx = Math.min(cardsParaVideo.length - 1, Math.ceil((maxX - margin) / step));
+          }
+          if (firstIdx !== lastMobileWinStart || lastIdx !== lastMobileWinEnd) {
+            lastMobileWinStart = firstIdx;
+            lastMobileWinEnd = lastIdx;
+            await garantirJanelaImagensMobile(cardsParaVideo, firstIdx, lastIdx, mobileImgMaxW, mobileImgMaxH);
           }
         }
-        outCtx.restore();
-      }
 
-      let videoBlob = null;
-      let extensao = 'mp4';
-      let mimeType = 'video/mp4';
+        if (!isMobileDevice) {
+          await precarregarTodasImagens(cardsParaVideo);
+          await preRenderizarBitmapsCards(cardsParaVideo);
+        } else {
+          // Limpa qualquer imagem em memória de exportações anteriores e carrega apenas os 4 primeiros cards
+          liberarRecursosTemporariosExportacao();
+          await prepararJanelaImagensParaTempo(0);
+        }
 
-      // 3. TENTATIVA COM WEBCODECS + MP4-MUXER (Web Worker ou OffscreenCanvas com prefer-hardware)
-      let usouWebCodecs = false;
-      let usarAudioNoMuxer = false;
-      const suportaWebCodecs = typeof window.VideoEncoder === 'function' && typeof window.Mp4Muxer !== 'undefined';
+        if (gravacaoCancelada) {
+          fecharModalExportarVideo();
+          return;
+        }
 
-      if (suportaWebCodecs) {
-        try {
-          // Seleciona codecs em conformidade estrita com as especificações do YouTube
-          const codecsCandidatos = targetW === 1920 ? [
-            'avc1.64002a', // H.264 High Profile Level 4.2 (Até 1080p 60fps) - Padrão Ouro do YouTube
-            'avc1.640028', // H.264 High Profile Level 4.0 (1080p 30fps)
-            'avc1.4d002a', // H.264 Main Profile Level 4.2
-            'avc1.4d0028', // H.264 Main Profile Level 4.0
-            'avc1.420028'  // H.264 Baseline Level 4.0 (compatibilidade ampla)
-          ] : [
-            'avc1.64001f', // High Profile Level 3.1 (720p)
-            'avc1.4d001f', // Main Profile Level 3.1 (720p)
-            'avc1.42001f'  // Baseline Level 3.1 (720p)
-          ];
+        // Verifica se o servidor local com FFmpeg está realmente ativo (diferencia servidor local de GitHub Pages!)
+        const servidorFfmpegAtivo = await verificarServidorFfmpegDisponivel();
+        const trackEscolhida = document.getElementById('videoAudioTrackSelect')?.value || trilhaSonoraSelecionada || 'trilha_oficial.mp3';
+        const usarAudioViaServidorMobile = isMobileDevice && servidorFfmpegAtivo;
 
-          let codecValido = null;
-          let usarAvcConfig = false;
-          let usarHardwareAccel = false;
-
-          for (const c of codecsCandidatos) {
-            // A. Testar com aceleração por hardware explícita ('prefer-hardware')
-            try {
-              const checkHwAvc = await VideoEncoder.isConfigSupported({
-                codec: c,
-                width: targetW,
-                height: targetH,
-                bitrate: targetBitrate,
-                framerate: fps,
-                hardwareAcceleration: 'prefer-hardware',
-                avc: { format: 'avc' }
-              });
-              if (checkHwAvc && checkHwAvc.supported) {
-                codecValido = c;
-                usarAvcConfig = true;
-                usarHardwareAccel = true;
-                break;
-              }
-            } catch (e) { }
-
-            try {
-              const checkHwBasic = await VideoEncoder.isConfigSupported({
-                codec: c,
-                width: targetW,
-                height: targetH,
-                bitrate: targetBitrate,
-                framerate: fps,
-                hardwareAcceleration: 'prefer-hardware'
-              });
-              if (checkHwBasic && checkHwBasic.supported) {
-                codecValido = c;
-                usarAvcConfig = c.startsWith('avc1');
-                usarHardwareAccel = true;
-                break;
-              }
-            } catch (e) { }
-
-            // B. Fallback padrão sem forçar hardware
-            try {
-              const checkWithAvc = await VideoEncoder.isConfigSupported({
-                codec: c,
-                width: targetW,
-                height: targetH,
-                bitrate: targetBitrate,
-                framerate: fps,
-                avc: { format: 'avc' }
-              });
-              if (checkWithAvc && checkWithAvc.supported) {
-                codecValido = c;
-                usarAvcConfig = true;
-                usarHardwareAccel = false;
-                break;
-              }
-            } catch (e) { }
-
-            try {
-              const checkBasic = await VideoEncoder.isConfigSupported({
-                codec: c,
-                width: targetW,
-                height: targetH,
-                bitrate: targetBitrate,
-                framerate: fps
-              });
-              if (checkBasic && checkBasic.supported) {
-                codecValido = c;
-                usarAvcConfig = c.startsWith('avc1');
-                usarHardwareAccel = false;
-                break;
-              }
-            } catch (e) { }
+        // No Desktop carrega o áudio agora. No Celular sem servidor local, adia a decodificação para DEPOIS de renderizar o vídeo (pico de RAM muito menor!)
+        if (trackEscolhida !== 'none' && !isMobileDevice) {
+          try {
+            statusText.innerText = "1/3: Carregando trilha sonora otimizada...";
+            dadosBaseAudio = await obterDadosBaseTrilha(trackEscolhida);
+          } catch (err) {
+            console.warn("Falha ao processar trilha de áudio:", err);
           }
+        }
 
-          let usouWorkerComSucesso = false;
-          usarAudioNoMuxer = false;
+        const fps = parseInt(document.getElementById('videoFpsSelect')?.value || '24', 10);
+        const totalFrames = Math.round(duracaoTotal * fps);
 
-          // Tentativa A: Web Worker em segundo plano (Em Desktop; no Celular renderiza direto na thread principal para evitar clonar bitmaps na RAM)
-          if (window.Worker && codecValido && !isMobileDevice) {
-            try {
-              statusText.innerText = `2/3: Inicializando Web Worker com aceleração por hardware (${codecValido})...`;
-              progressFill.style.width = "15%";
+        // No celular usa diretamente o <canvas> da DOM (evita duplicar framebuffer na VRAM e bugs de IOSurface do OffscreenCanvas no iOS)
+        if (!isMobileDevice && typeof OffscreenCanvas !== 'undefined') {
+          try { outCanvas = new OffscreenCanvas(targetW, targetH); } catch (e) { }
+        }
+        if (!outCanvas) {
+          outCanvas = document.getElementById('videoRenderCanvas');
+          outCanvas.width = targetW;
+          outCanvas.height = targetH;
+        }
+        const outCtx = outCanvas.getContext('2d', { alpha: false });
 
-              const worker = new Worker('video_worker.js');
-              activeVideoWorker = worker;
+        // Função de renderização com escala automática
+        function renderizarFrameInstante(tempo) {
+          outCtx.save();
+          if (isShorts) {
+            if (scaleRatio !== 1) {
+              outCtx.scale(scaleRatio, scaleRatio);
+            }
+            desenharQuadroShortsVertical(outCtx, cardsParaVideo, tempo, durPorCard, duracaoTotal, enableCinematicCamera, cinematicIntensity);
+          } else {
+            if (scaleRatio !== 1) {
+              outCtx.scale(scaleRatio, scaleRatio);
+            }
 
-              const cardsData = cardsParaVideo.map((c, idx) => ({
-                bitmap: c._cachedBitmap,
-                txtBitmap: idx < 3 ? c._cachedTxtBitmap : null
-              }));
+            if (enableIntro && tempo < introDur) {
+              renderizarQuadroIntro(outCtx, cardsParaVideo, tempo, enableCinematicCamera, cinematicIntensity);
+            } else {
+              const tempoScroll = enableIntro ? (tempo - introDur) : tempo;
+              const progressoScroll = Math.min(1, Math.max(0, tempoScroll / scrollCardsDur));
 
-              // Envia apenas uma cópia dos canais da trilha base; o Worker faz o loop matemático e fade em tempo real
-              let baseAudioCh0 = null;
-              let baseAudioCh1 = null;
-              let baseAudioSampleRate = 44100;
-              const transferList = [];
-              if (dadosBaseAudio) {
-                baseAudioCh0 = new Float32Array(dadosBaseAudio.ch0);
-                baseAudioCh1 = new Float32Array(dadosBaseAudio.ch1);
-                baseAudioSampleRate = dadosBaseAudio.sampleRate;
-                transferList.push(baseAudioCh0.buffer, baseAudioCh1.buffer);
+              let progressoAjustado = progressoScroll;
+              const rampa = Math.min(0.08, 1.2 / scrollCardsDur);
+              if (progressoScroll < rampa && rampa > 0) {
+                const t = progressoScroll / rampa;
+                progressoAjustado = rampa * (t * t * (3 - 2 * t));
               }
 
-              const workerPromise = new Promise((resolve, reject) => {
-                let finishTimeout = null;
-                worker.onmessage = (evt) => {
-                  const m = evt.data;
-                  if (!m) return;
-                  if (m.type === 'progress') {
-                    progressFill.style.width = `${m.pct}%`;
-                    statusText.innerText = `Renderizando [Worker Acelerado]: ${Math.round((m.frame / m.totalFrames) * 100)}% (${m.tempoAtual.toFixed(1)}s / ${m.duracaoTotal.toFixed(1)}s)`;
-                    if (m.frame >= m.totalFrames - 1 && !finishTimeout) {
-                      finishTimeout = setTimeout(() => {
-                        reject(new Error('TIMEOUT_FINALIZACAO_WORKER'));
-                      }, 10000);
-                    }
-                  } else if (m.type === 'status') {
-                    statusText.innerText = m.text;
-                  } else if (m.type === 'done') {
-                    if (finishTimeout) clearTimeout(finishTimeout);
-                    resolve(new Blob([m.buffer], { type: 'video/mp4' }));
-                  } else if (m.type === 'error') {
-                    if (finishTimeout) clearTimeout(finishTimeout);
-                    reject(new Error(m.error));
-                  } else if (m.type === 'cancelled') {
-                    if (finishTimeout) clearTimeout(finishTimeout);
-                    reject(new Error('CANCELLED'));
-                  }
-                };
-                worker.onerror = (err) => {
-                  if (finishTimeout) clearTimeout(finishTimeout);
-                  reject(err);
-                };
-              });
-
-              worker.postMessage({
-                type: 'start',
-                targetW, targetH, fps, targetBitrate, duracaoTotal, totalFrames,
-                cardsData, cardW, cardH, gap, margin,
-                enableIntro, introDur, scrollCardsDur, maxDeslocamento,
-                baseAudioCh0, baseAudioCh1, sampleRate: baseAudioSampleRate,
-                codecValido, usarAvcConfig, usarHardwareAccel,
-                isShorts, durPorCard, tituloHist: obterTituloHistoria(),
-                enableCinematicCamera, cinematicIntensity
-              }, transferList);
-
-              videoBlob = await workerPromise;
-              worker.terminate();
-              activeVideoWorker = null;
-              extensao = 'mp4';
-              mimeType = 'video/mp4';
-              usouWebCodecs = true;
-              usouWorkerComSucesso = true;
-            } catch (wErr) {
-              if (activeVideoWorker) {
-                try { activeVideoWorker.terminate(); } catch (e) { }
-                activeVideoWorker = null;
-              }
-              if (wErr && wErr.message === 'CANCELLED') {
-                fecharModalExportarVideo();
-                return;
-              }
-              console.warn("Web Worker não suportado ou falhou, alternando para OffscreenCanvas na thread principal:", wErr);
+              const currentScrollX = progressoAjustado * maxDeslocamento;
+              desenharQuadroEsteira(outCtx, cardsParaVideo, currentScrollX, tempoScroll, durPorCard, enableCinematicCamera, cinematicIntensity);
             }
           }
+          outCtx.restore();
+        }
 
-          // Tentativa B: OffscreenCanvas na thread principal com Bitmaps e Hardware Acceleration (Padrão Ultra-Leve no Celular)
-          if (!usouWorkerComSucesso && codecValido) {
-            statusText.innerText = `2/3: Inicializando codificador MP4 por Hardware (${targetW}x${targetH} ${codecValido})...`;
-            progressFill.style.width = "15%";
+        let videoBlob = null;
+        let extensao = 'mp4';
+        let mimeType = 'video/mp4';
 
-            // Configuração do codificador de áudio AAC
-            let audioEncoder = null;
-            usarAudioNoMuxer = false;
-            const audioSampleRate = dadosBaseAudio ? dadosBaseAudio.sampleRate : 44100;
+        // 3. TENTATIVA COM WEBCODECS + MP4-MUXER (Web Worker no Desktop ou Streaming em Blocos no Celular)
+        let usouWebCodecs = false;
+        let usarAudioNoMuxer = false;
+        const suportaWebCodecs = typeof window.VideoEncoder === 'function' && typeof window.Mp4Muxer !== 'undefined';
 
-            if (dadosBaseAudio && typeof window.AudioEncoder === 'function' && typeof window.AudioData === 'function') {
+        if (suportaWebCodecs) {
+          try {
+            // Seleciona codecs em conformidade estrita com as especificações do YouTube (corrigido também para Shorts 1080x1920!)
+            const codecsCandidatos = isFullHd ? [
+              'avc1.64002a', // H.264 High Profile Level 4.2 (Até 1080p 60fps) - Padrão Ouro do YouTube
+              'avc1.640028', // H.264 High Profile Level 4.0 (1080p 30fps)
+              'avc1.4d002a', // H.264 Main Profile Level 4.2
+              'avc1.4d0028', // H.264 Main Profile Level 4.0
+              'avc1.420028'  // H.264 Baseline Level 4.0 (compatibilidade ampla)
+            ] : [
+              'avc1.64001f', // High Profile Level 3.1 (720p)
+              'avc1.4d001f', // Main Profile Level 3.1 (720p)
+              'avc1.42001f'  // Baseline Level 3.1 (720p)
+            ];
+
+            let codecValido = null;
+            let usarAvcConfig = false;
+            let usarHardwareAccel = false;
+
+            for (const c of codecsCandidatos) {
+              // A. Testar com aceleração por hardware explícita ('prefer-hardware')
               try {
-                const aCheck = await AudioEncoder.isConfigSupported({
-                  codec: 'mp4a.40.2',
-                  sampleRate: audioSampleRate,
-                  numberOfChannels: 2,
-                  bitrate: 128000
+                const checkHwAvc = await VideoEncoder.isConfigSupported({
+                  codec: c,
+                  width: targetW,
+                  height: targetH,
+                  bitrate: targetBitrate,
+                  framerate: fps,
+                  hardwareAcceleration: 'prefer-hardware',
+                  avc: { format: 'avc' }
                 });
-                if (aCheck && aCheck.supported) {
-                  audioEncoder = new AudioEncoder({
-                    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-                    error: (e) => console.error("Erro AudioEncoder:", e)
-                  });
-                  await audioEncoder.configure({
+                if (checkHwAvc && checkHwAvc.supported) {
+                  codecValido = c;
+                  usarAvcConfig = true;
+                  usarHardwareAccel = true;
+                  break;
+                }
+              } catch (e) { }
+
+              try {
+                const checkHwBasic = await VideoEncoder.isConfigSupported({
+                  codec: c,
+                  width: targetW,
+                  height: targetH,
+                  bitrate: targetBitrate,
+                  framerate: fps,
+                  hardwareAcceleration: 'prefer-hardware'
+                });
+                if (checkHwBasic && checkHwBasic.supported) {
+                  codecValido = c;
+                  usarAvcConfig = c.startsWith('avc1');
+                  usarHardwareAccel = true;
+                  break;
+                }
+              } catch (e) { }
+
+              // B. Fallback padrão sem forçar hardware
+              try {
+                const checkWithAvc = await VideoEncoder.isConfigSupported({
+                  codec: c,
+                  width: targetW,
+                  height: targetH,
+                  bitrate: targetBitrate,
+                  framerate: fps,
+                  avc: { format: 'avc' }
+                });
+                if (checkWithAvc && checkWithAvc.supported) {
+                  codecValido = c;
+                  usarAvcConfig = true;
+                  usarHardwareAccel = false;
+                  break;
+                }
+              } catch (e) { }
+
+              try {
+                const checkBasic = await VideoEncoder.isConfigSupported({
+                  codec: c,
+                  width: targetW,
+                  height: targetH,
+                  bitrate: targetBitrate,
+                  framerate: fps
+                });
+                if (checkBasic && checkBasic.supported) {
+                  codecValido = c;
+                  usarAvcConfig = c.startsWith('avc1');
+                  usarHardwareAccel = false;
+                  break;
+                }
+              } catch (e) { }
+            }
+
+            let usouWorkerComSucesso = false;
+            usarAudioNoMuxer = false;
+
+            // Tentativa A: Web Worker em segundo plano (Em Desktop; no Celular renderiza direto na thread principal para evitar clonar bitmaps na RAM)
+            if (window.Worker && codecValido && !isMobileDevice) {
+              try {
+                statusText.innerText = `2/3: Inicializando Web Worker com aceleração por hardware (${codecValido})...`;
+                progressFill.style.width = "15%";
+
+                const worker = new Worker('video_worker.js');
+                activeVideoWorker = worker;
+
+                const cardsData = cardsParaVideo.map((c, idx) => ({
+                  bitmap: c._cachedBitmap,
+                  txtBitmap: idx < 3 ? c._cachedTxtBitmap : null
+                }));
+
+                // Envia apenas uma cópia dos canais da trilha base; o Worker faz o loop matemático e fade em tempo real
+                let baseAudioCh0 = null;
+                let baseAudioCh1 = null;
+                let baseAudioSampleRate = 44100;
+                const transferList = [];
+                if (dadosBaseAudio) {
+                  baseAudioCh0 = new Float32Array(dadosBaseAudio.ch0);
+                  baseAudioCh1 = new Float32Array(dadosBaseAudio.ch1);
+                  baseAudioSampleRate = dadosBaseAudio.sampleRate;
+                  transferList.push(baseAudioCh0.buffer, baseAudioCh1.buffer);
+                }
+
+                const workerPromise = new Promise((resolve, reject) => {
+                  let finishTimeout = null;
+                  worker.onmessage = (evt) => {
+                    const m = evt.data;
+                    if (!m) return;
+                    if (m.type === 'progress') {
+                      progressFill.style.width = `${m.pct}%`;
+                      statusText.innerText = `Renderizando [Worker Acelerado]: ${Math.round((m.frame / m.totalFrames) * 100)}% (${m.tempoAtual.toFixed(1)}s / ${m.duracaoTotal.toFixed(1)}s)`;
+                      if (m.frame >= m.totalFrames - 1 && !finishTimeout) {
+                        finishTimeout = setTimeout(() => {
+                          reject(new Error('TIMEOUT_FINALIZACAO_WORKER'));
+                        }, 10000);
+                      }
+                    } else if (m.type === 'status') {
+                      statusText.innerText = m.text;
+                    } else if (m.type === 'done') {
+                      if (finishTimeout) clearTimeout(finishTimeout);
+                      resolve(new Blob([m.buffer], { type: 'video/mp4' }));
+                    } else if (m.type === 'error') {
+                      if (finishTimeout) clearTimeout(finishTimeout);
+                      reject(new Error(m.error));
+                    } else if (m.type === 'cancelled') {
+                      if (finishTimeout) clearTimeout(finishTimeout);
+                      reject(new Error('CANCELLED'));
+                    }
+                  };
+                  worker.onerror = (err) => {
+                    if (finishTimeout) clearTimeout(finishTimeout);
+                    reject(err);
+                  };
+                });
+
+                worker.postMessage({
+                  type: 'start',
+                  targetW, targetH, fps, targetBitrate, duracaoTotal, totalFrames,
+                  cardsData, cardW, cardH, gap, margin,
+                  enableIntro, introDur, scrollCardsDur, maxDeslocamento,
+                  baseAudioCh0, baseAudioCh1, sampleRate: baseAudioSampleRate,
+                  codecValido, usarAvcConfig, usarHardwareAccel,
+                  isShorts, durPorCard, tituloHist: obterTituloHistoria(),
+                  enableCinematicCamera, cinematicIntensity
+                }, transferList);
+
+                videoBlob = await workerPromise;
+                worker.terminate();
+                activeVideoWorker = null;
+                extensao = 'mp4';
+                mimeType = 'video/mp4';
+                usouWebCodecs = true;
+                usouWorkerComSucesso = true;
+              } catch (wErr) {
+                if (activeVideoWorker) {
+                  try { activeVideoWorker.terminate(); } catch (e) { }
+                  activeVideoWorker = null;
+                }
+                if (wErr && wErr.message === 'CANCELLED') {
+                  fecharModalExportarVideo();
+                  return;
+                }
+                console.warn("Web Worker não suportado ou falhou, alternando para thread principal:", wErr);
+              }
+            }
+
+            // Tentativa B: Streaming MP4 em Blocos de 2MB na thread principal (Padrão Anti-Crash no Celular)
+            if (!usouWorkerComSucesso && codecValido) {
+              statusText.innerText = `2/3: Inicializando codificador MP4 leve (${targetW}x${targetH})...`;
+              progressFill.style.width = "15%";
+
+              // Configuração do codificador de áudio AAC (no celular sem FFmpeg local, decodifica o MP3 só DEPOIS do vídeo!)
+              let audioEncoder = null;
+              usarAudioNoMuxer = false;
+              const precisaAudioNoBrowser = trackEscolhida !== 'none' && !usarAudioViaServidorMobile;
+              const audioSampleRate = dadosBaseAudio ? dadosBaseAudio.sampleRate : 44100;
+
+              if (precisaAudioNoBrowser && typeof window.AudioEncoder === 'function' && typeof window.AudioData === 'function') {
+                try {
+                  const aCheck = await AudioEncoder.isConfigSupported({
                     codec: 'mp4a.40.2',
                     sampleRate: audioSampleRate,
                     numberOfChannels: 2,
                     bitrate: 128000
                   });
-                  usarAudioNoMuxer = true;
+                  if (aCheck && aCheck.supported) {
+                    audioEncoder = new AudioEncoder({
+                      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+                      error: (e) => console.error("Erro AudioEncoder:", e)
+                    });
+                    await audioEncoder.configure({
+                      codec: 'mp4a.40.2',
+                      sampleRate: audioSampleRate,
+                      numberOfChannels: 2,
+                      bitrate: 128000
+                    });
+                    usarAudioNoMuxer = true;
+                  }
+                } catch (aErr) {
+                  console.warn("AudioEncoder AAC não inicializado:", aErr);
                 }
-              } catch (aErr) {
-                console.warn("AudioEncoder AAC não inicializado:", aErr);
-              }
-            }
-
-            let muxer = new Mp4Muxer.Muxer({
-              target: new Mp4Muxer.ArrayBufferTarget(),
-              video: {
-                codec: 'avc',
-                width: targetW,
-                height: targetH
-              },
-              ...(usarAudioNoMuxer ? {
-                audio: {
-                  codec: 'aac',
-                  numberOfChannels: 2,
-                  sampleRate: audioSampleRate
-                }
-              } : {}),
-              fastStart: 'in-memory'
-            });
-
-            let encoder = new VideoEncoder({
-              output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-              error: (err) => console.error("Erro VideoEncoder:", err)
-            });
-
-            const encoderConfig = {
-              codec: codecValido,
-              width: targetW,
-              height: targetH,
-              bitrate: targetBitrate,
-              framerate: fps,
-              ...(usarHardwareAccel ? { hardwareAcceleration: 'prefer-hardware' } : {}),
-              latencyMode: 'quality'
-            };
-            if (usarAvcConfig) {
-              encoderConfig.avc = { format: 'avc' };
-            }
-
-            await encoder.configure(encoderConfig);
-
-            const frameDurationMicros = Math.round(1_000_000 / fps);
-
-            const maxQueue = isMobileDevice ? 1 : 2;
-
-            for (let frame = 0; frame < totalFrames; frame++) {
-              if (gravacaoCancelada || encoder.state === 'closed') {
-                try { encoder.close(); } catch (e) { }
-                if (audioEncoder) { try { audioEncoder.close(); } catch (e) { } }
-                fecharModalExportarVideo();
-                return;
               }
 
-              // CONTROLE DE BACKPRESSURE ESTRITO (Zero acúmulo de quadros na VRAM)
-              while (encoder.encodeQueueSize >= maxQueue) {
-                if (gravacaoCancelada || encoder.state === 'closed') break;
-                await new Promise(r => setTimeout(r, 8));
-              }
+              // Usa StreamTarget em blocos de 2MB + fastStart: false para eliminar pico de 3x RAM no muxer.finalize()!
+              const usarStreamEmBlocos = typeof Mp4Muxer.StreamTarget === 'function';
+              const targetEmBlocos = usarStreamEmBlocos ? criarTargetMuxerEmBlocos() : null;
 
-              if (gravacaoCancelada || encoder.state === 'closed') {
-                try { encoder.close(); } catch (e) { }
-                if (audioEncoder) { try { audioEncoder.close(); } catch (e) { } }
-                fecharModalExportarVideo();
-                return;
-              }
-
-              const tempoAtual = frame / fps;
-              renderizarFrameInstante(tempoAtual);
-
-              const videoFrame = new VideoFrame(outCanvas, {
-                timestamp: frame * frameDurationMicros,
-                duration: frameDurationMicros
+              let muxer = new Mp4Muxer.Muxer({
+                target: targetEmBlocos ? targetEmBlocos.target : new Mp4Muxer.ArrayBufferTarget(),
+                video: {
+                  codec: 'avc',
+                  width: targetW,
+                  height: targetH
+                },
+                ...(usarAudioNoMuxer ? {
+                  audio: {
+                    codec: 'aac',
+                    numberOfChannels: 2,
+                    sampleRate: audioSampleRate
+                  }
+                } : {}),
+                fastStart: targetEmBlocos ? false : 'in-memory'
               });
 
-              try {
-                // Keyframe regular a cada 1 segundo para busca ágil
-                const isKey = (frame % fps === 0) || (frame === 0);
-                encoder.encode(videoFrame, { keyFrame: isKey });
-              } finally {
-                videoFrame.close();
+              let encoder = new VideoEncoder({
+                output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                error: (err) => console.error("Erro VideoEncoder:", err)
+              });
+
+              const encoderConfig = {
+                codec: codecValido,
+                width: targetW,
+                height: targetH,
+                bitrate: targetBitrate,
+                framerate: fps,
+                ...(usarHardwareAccel ? { hardwareAcceleration: 'prefer-hardware' } : {}),
+                latencyMode: isMobileDevice ? 'realtime' : 'quality'
+              };
+              if (usarAvcConfig) {
+                encoderConfig.avc = { format: 'avc' };
               }
 
-              // No celular: aguarda 8ms em CADA frame para o garbage collector limpar VRAM e manter o app 100% frio e estável
-              if (isMobileDevice) {
-                await new Promise(r => setTimeout(r, 8));
-              } else if (frame % 3 === 0) {
-                await new Promise(r => setTimeout(r, 0));
-              }
+              await encoder.configure(encoderConfig);
 
-              if (frame % (isMobileDevice ? 4 : 3) === 0 || frame === totalFrames - 1) {
-                const pct = Math.round(15 + ((frame / totalFrames) * 75));
-                progressFill.style.width = `${pct}%`;
-                let faseNome = "Scroll Contínuo";
-                if (enableIntro && tempoAtual < introDur) {
-                  faseNome = "Intro 3 Cards";
-                } else {
-                  const tempoScroll = enableIntro ? (tempoAtual - introDur) : tempoAtual;
-                  if (tempoScroll >= scrollCardsDur) {
-                    faseNome = "Tela Final YouTube";
-                  }
+              const frameDurationMicros = Math.round(1_000_000 / fps);
+              const maxQueue = isMobileDevice ? 1 : 2;
+
+              for (let frame = 0; frame < totalFrames; frame++) {
+                if (gravacaoCancelada || encoder.state === 'closed') {
+                  try { encoder.close(); } catch (e) { }
+                  if (audioEncoder) { try { audioEncoder.close(); } catch (e) { } }
+                  if (targetEmBlocos) targetEmBlocos.clear();
+                  fecharModalExportarVideo();
+                  return;
                 }
-                statusText.innerText = `Renderizando [${faseNome}]: ${Math.round((frame / totalFrames) * 100)}% (${(frame / fps).toFixed(1)}s / ${duracaoTotal.toFixed(1)}s)`;
+
+                // CONTROLE DE BACKPRESSURE ESTRITO (Zero acúmulo de quadros na VRAM)
+                while (encoder.encodeQueueSize >= maxQueue) {
+                  if (gravacaoCancelada || encoder.state === 'closed') break;
+                  await new Promise(r => setTimeout(r, 8));
+                }
+
+                if (gravacaoCancelada || encoder.state === 'closed') {
+                  try { encoder.close(); } catch (e) { }
+                  if (audioEncoder) { try { audioEncoder.close(); } catch (e) { } }
+                  if (targetEmBlocos) targetEmBlocos.clear();
+                  fecharModalExportarVideo();
+                  return;
+                }
+
+                const tempoAtual = frame / fps;
+                if (isMobileDevice) {
+                  await prepararJanelaImagensParaTempo(tempoAtual);
+                }
+                renderizarFrameInstante(tempoAtual);
+
+                const videoFrame = new VideoFrame(outCanvas, {
+                  timestamp: frame * frameDurationMicros,
+                  duration: frameDurationMicros
+                });
+
+                try {
+                  // Keyframe regular a cada 1 segundo para busca ágil
+                  const isKey = (frame % fps === 0) || (frame === 0);
+                  encoder.encode(videoFrame, { keyFrame: isKey });
+                } finally {
+                  videoFrame.close();
+                }
+
+                // No celular: drena a fila de hardware a cada 1s e cede tempo ao GC para evitar Jetsam OOM
+                if (isMobileDevice) {
+                  if (frame % fps === 0) {
+                    while (encoder.encodeQueueSize > 0 && !gravacaoCancelada && encoder.state !== 'closed') {
+                      await new Promise(r => setTimeout(r, 6));
+                    }
+                    await new Promise(r => setTimeout(r, 14));
+                  } else {
+                    await new Promise(r => setTimeout(r, 4));
+                  }
+                } else if (frame % 3 === 0) {
+                  await new Promise(r => setTimeout(r, 0));
+                }
+
+                if (frame % (isMobileDevice ? 4 : 3) === 0 || frame === totalFrames - 1) {
+                  const pct = Math.round(15 + ((frame / totalFrames) * 75));
+                  progressFill.style.width = `${pct}%`;
+                  let faseNome = isShorts ? "Shorts 9:16" : "Scroll Contínuo";
+                  if (!isShorts && enableIntro && tempoAtual < introDur) {
+                    faseNome = "Intro 3 Cards";
+                  } else if (!isShorts) {
+                    const tempoScroll = enableIntro ? (tempoAtual - introDur) : tempoAtual;
+                    if (tempoScroll >= scrollCardsDur) {
+                      faseNome = "Tela Final YouTube";
+                    }
+                  }
+                  statusText.innerText = `Renderizando [${faseNome}]: ${Math.round((frame / totalFrames) * 100)}% (${(frame / fps).toFixed(1)}s / ${duracaoTotal.toFixed(1)}s)`;
+                }
               }
-            }
 
-            // Codifica o áudio em streaming (sem clonar buffer gigante!)
-            if (usarAudioNoMuxer && audioEncoder && dadosBaseAudio) {
-              statusText.innerText = "Sincronizando trilha sonora AAC em streaming...";
-              progressFill.style.width = "94%";
-              await codificarAudioStreamingParaMuxer(dadosBaseAudio, duracaoTotal, audioEncoder);
-            }
+              // Finaliza e libera o VideoEncoder e TODAS as imagens/canvas ANTES de decodificar o áudio no celular!
+              statusText.innerText = "Finalizando vídeo e liberando memória...";
+              await Promise.race([
+                encoder.flush().catch(() => { }),
+                new Promise(r => setTimeout(r, 4000))
+              ]);
+              try { encoder.close(); } catch (e) { }
+              encoder = null;
 
-            statusText.innerText = "Finalizando empacotamento MP4 com áudio...";
-            await Promise.race([
-              encoder.flush().catch(() => { }),
-              new Promise(r => setTimeout(r, 4000))
-            ]);
-            try { encoder.close(); } catch (e) { }
-            if (audioEncoder) {
-              try { audioEncoder.close(); } catch (e) { }
-            }
-            // Libera bitmaps e áudio da RAM ANTES do pico de memória de muxer.finalize()
-            liberarRecursosTemporariosExportacao();
-            if (outCanvas && outCanvas.width > 1) {
-              outCanvas.width = 1;
-              outCanvas.height = 1;
-            }
-            await new Promise(r => setTimeout(r, 30));
-
-            try {
-              muxer.finalize();
-            } catch (muxErr) {
-              console.warn("Aviso ao finalizar muxer:", muxErr);
-            }
-
-            const targetBuf = muxer.target.buffer;
-            videoBlob = new Blob([targetBuf], { type: 'video/mp4' });
-            extensao = 'mp4';
-            mimeType = 'video/mp4';
-            usouWebCodecs = true;
-
-            // Libera imediatamente instâncias pesadas da memória
-            muxer = null;
-            encoder = null;
-            audioEncoder = null;
-          }
-        } catch (webCodecsErr) {
-          console.warn("WebCodecs falhou, aplicando fallback:", webCodecsErr);
-        }
-      }
-
-      // 4. FALLBACK SEGURO VIA MEDIARECORDER COM CONTROLE DE CANCELAMENTO
-      if (!usouWebCodecs && !gravacaoCancelada) {
-        statusText.innerText = "2/3: Configurando gravador com trilha sonora...";
-        progressFill.style.width = "25%";
-
-        // MediaRecorder exige um HTMLCanvasElement real da DOM (OffscreenCanvas não possui captureStream no iOS/Safari)
-        const domCanvasFallback = document.getElementById('videoRenderCanvas');
-        domCanvasFallback.width = targetW;
-        domCanvasFallback.height = targetH;
-        const domCtxFallback = domCanvasFallback.getContext('2d', { alpha: false });
-
-        function renderizarFrameDomFallback(tempo) {
-          renderizarFrameInstante(tempo);
-          if (outCanvas !== domCanvasFallback) {
-            domCtxFallback.drawImage(outCanvas, 0, 0);
-          }
-        }
-
-        mimeType = 'video/mp4; codecs="avc1.640028"';
-        extensao = 'mp4';
-        if (!MediaRecorder.isTypeSupported(mimeType)) {
-          mimeType = 'video/mp4; codecs="avc1.4d002a"';
-          if (!MediaRecorder.isTypeSupported(mimeType)) {
-            mimeType = 'video/mp4';
-            if (!MediaRecorder.isTypeSupported(mimeType)) {
-              mimeType = 'video/webm; codecs=vp9';
-              extensao = 'webm';
-              if (!MediaRecorder.isTypeSupported(mimeType)) {
-                mimeType = 'video/webm';
-                extensao = 'webm';
+              liberarRecursosTemporariosExportacao();
+              if (outCanvas && outCanvas.width > 1) {
+                outCanvas.width = 1;
+                outCanvas.height = 1;
               }
-            }
-          }
-        }
+              await new Promise(r => setTimeout(r, 40));
 
-        // Conecta o áudio base em loop nativo (sem clonar memória) no stream gravado
-        let audioCtxFallback = null;
-        let audioTrackFallback = null;
-        if (dadosBaseAudio && dadosBaseAudio.audioBufferBase) {
-          try {
-            audioCtxFallback = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-            if (audioCtxFallback.state === 'suspended') {
-              try { await audioCtxFallback.resume(); } catch (e) { }
-            }
-            const sourceNode = audioCtxFallback.createBufferSource();
-            sourceNode.buffer = dadosBaseAudio.audioBufferBase;
-            sourceNode.loop = true;
-            const gainNode = audioCtxFallback.createGain();
-            gainNode.gain.setValueAtTime(1.0, 0);
-            const fadeStart = Math.max(0, duracaoTotal - 1.5);
-            gainNode.gain.setValueAtTime(1.0, fadeStart);
-            gainNode.gain.linearRampToValueAtTime(0.001, duracaoTotal);
-            const destNode = audioCtxFallback.createMediaStreamDestination();
-            sourceNode.connect(gainNode);
-            gainNode.connect(destNode);
-            sourceNode.start(0);
-            audioTrackFallback = destNode.stream.getAudioTracks()[0];
-          } catch (e) {
-            console.warn("Erro ao configurar áudio no fallback:", e);
-          }
-        }
+              // Codifica o áudio em streaming DEPOIS de liberar toda a RAM de vídeo/imagens
+              if (usarAudioNoMuxer && audioEncoder) {
+                if (!dadosBaseAudio && isMobileDevice) {
+                  statusText.innerText = "3/3: Carregando trilha sonora leve (modo celular)...";
+                  progressFill.style.width = "92%";
+                  dadosBaseAudio = await obterDadosBaseTrilha(trackEscolhida, {
+                    maxDurationSec: Math.min(duracaoTotal + 2, 75),
+                    skipCache: true
+                  });
+                }
+                if (dadosBaseAudio) {
+                  statusText.innerText = "3/3: Sincronizando trilha sonora AAC em streaming...";
+                  progressFill.style.width = "95%";
+                  await codificarAudioStreamingParaMuxer(dadosBaseAudio, duracaoTotal, audioEncoder);
+                } else {
+                  // Envia 1 frame silencioso se o download da trilha falhar, mantendo o container MP4 100% válido
+                  try {
+                    const silence = new Float32Array(1024 * 2);
+                    const silentData = new AudioData({
+                      format: 'f32-planar',
+                      sampleRate: audioSampleRate,
+                      numberOfFrames: 1024,
+                      numberOfChannels: 2,
+                      timestamp: 0,
+                      data: silence
+                    });
+                    audioEncoder.encode(silentData);
+                    silentData.close();
+                    await Promise.race([audioEncoder.flush().catch(() => { }), new Promise(r => setTimeout(r, 1500))]);
+                  } catch (e) { }
+                }
+                try { audioEncoder.close(); } catch (e) { }
+                audioEncoder = null;
+                dadosBaseAudio = null;
+                bufferTrilhaCache = {};
+                await new Promise(r => setTimeout(r, 30));
+              }
 
-        const streamTracks = [...domCanvasFallback.captureStream(fps).getVideoTracks()];
-        if (audioTrackFallback) {
-          streamTracks.push(audioTrackFallback);
-        }
-        const stream = new MediaStream(streamTracks);
-        const recorder = new MediaRecorder(stream, {
-          mimeType: mimeType,
-          videoBitsPerSecond: targetBitrate
-        });
+              statusText.innerText = "Empacotando arquivo MP4 final...";
+              progressFill.style.width = "97%";
+              try {
+                muxer.finalize();
+              } catch (muxErr) {
+                console.warn("Aviso ao finalizar muxer:", muxErr);
+              }
 
-        const chunks = [];
-        recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) chunks.push(e.data);
-        };
-
-        const gravacaoPromise = new Promise((resolve) => {
-          let timeout = setTimeout(() => {
-            resolve(new Blob(chunks, { type: mimeType }));
-          }, 4000);
-          recorder.onstop = () => {
-            clearTimeout(timeout);
-            resolve(new Blob(chunks, { type: mimeType }));
-          };
-        });
-
-        recorder.start(1000);
-
-        const startTime = performance.now();
-        while (true) {
-          if (gravacaoCancelada) {
-            recorder.stop();
-            if (audioCtxFallback) audioCtxFallback.close().catch(() => { });
-            fecharModalExportarVideo();
-            return;
-          }
-
-          const elapsed = (performance.now() - startTime) / 1000;
-          if (elapsed >= duracaoTotal) {
-            renderizarFrameDomFallback(duracaoTotal);
-            break;
-          }
-
-          renderizarFrameDomFallback(elapsed);
-
-          const pct = Math.min(95, Math.round(25 + ((elapsed / duracaoTotal) * 70)));
-          progressFill.style.width = `${pct}%`;
-          let faseNome = "Scroll Contínuo";
-          if (enableIntro && elapsed < introDur) {
-            faseNome = "Intro 3 Cards";
-          } else {
-            const tempoScroll = enableIntro ? (elapsed - introDur) : elapsed;
-            if (tempoScroll >= scrollCardsDur) {
-              faseNome = "Tela Final YouTube";
-            }
-          }
-          statusText.innerText = `Gravando [${faseNome}]: ${Math.round((elapsed / duracaoTotal) * 100)}% (${elapsed.toFixed(1)}s / ${duracaoTotal.toFixed(1)}s)`;
-
-          await new Promise(r => requestAnimationFrame(r));
-        }
-
-        recorder.stop();
-        if (audioCtxFallback) {
-          audioCtxFallback.close().catch(() => { });
-        }
-        statusText.innerText = "Processando vídeo final com áudio...";
-        videoBlob = await gravacaoPromise;
-      }
-
-      // Libera recursos temporários caso ainda não tenham sido liberados
-      liberarRecursosTemporariosExportacao();
-
-      if (wakeLock) {
-        wakeLock.release().catch(() => { });
-      }
-
-      if (gravacaoCancelada || !videoBlob) {
-        fecharModalExportarVideo();
-        return;
-      }
-
-      // 4.5. OTIMIZAÇÃO AUTOMÁTICA VIA SERVIDOR (FFMPEG)
-      // Garante áudio AAC estéreo real e MP4 compatível com Galeria do iPhone/Android e YouTube
-      const precisaOtimizarFfmpeg = window.location.protocol.startsWith('http') && (
-        extensao === 'webm' ||
-        (trackEscolhida !== 'none' && (!usarAudioNoMuxer || usarAudioViaServidorMobile))
-      );
-
-      if (precisaOtimizarFfmpeg) {
-        try {
-          statusText.innerText = "🚀 Finalizando áudio AAC e compatibilidade Galeria/YouTube (FFmpeg)...";
-          progressFill.style.width = "98%";
-
-          const abortCtrl = new AbortController();
-          const timerAbort = setTimeout(() => abortCtrl.abort(), 45000);
-
-          const respProc = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
-            method: 'POST',
-            body: videoBlob,
-            signal: abortCtrl.signal
-          });
-          clearTimeout(timerAbort);
-
-          if (respProc.ok) {
-            const mp4Blob = await respProc.blob();
-            if (mp4Blob && mp4Blob.size > 1000) {
-              videoBlob = mp4Blob;
+              if (targetEmBlocos) {
+                videoBlob = targetEmBlocos.toBlob();
+              } else {
+                const targetBuf = muxer.target.buffer;
+                videoBlob = new Blob([targetBuf], { type: 'video/mp4' });
+              }
               extensao = 'mp4';
               mimeType = 'video/mp4';
+              usouWebCodecs = true;
+
+              // Libera imediatamente instâncias pesadas da memória
+              muxer = null;
+            }
+          } catch (webCodecsErr) {
+            console.warn("WebCodecs falhou, aplicando fallback:", webCodecsErr);
+          }
+        }
+
+        // 4. FALLBACK SEGURO VIA MEDIARECORDER COM CONTROLE DE CANCELAMENTO
+        if (!usouWebCodecs && !gravacaoCancelada) {
+          statusText.innerText = "2/3: Configurando gravador com trilha sonora...";
+          progressFill.style.width = "25%";
+
+          // MediaRecorder exige um HTMLCanvasElement real da DOM (OffscreenCanvas não possui captureStream no iOS/Safari)
+          const domCanvasFallback = document.getElementById('videoRenderCanvas');
+          domCanvasFallback.width = targetW;
+          domCanvasFallback.height = targetH;
+          const domCtxFallback = domCanvasFallback.getContext('2d', { alpha: false });
+          if (outCanvas !== domCanvasFallback) {
+            outCanvas = domCanvasFallback;
+          }
+
+          if (isMobileDevice && trackEscolhida !== 'none' && !usarAudioViaServidorMobile && !dadosBaseAudio) {
+            dadosBaseAudio = await obterDadosBaseTrilha(trackEscolhida, {
+              maxDurationSec: Math.min(duracaoTotal + 2, 60),
+              skipCache: true
+            });
+          }
+
+          mimeType = 'video/mp4; codecs="avc1.640028"';
+          extensao = 'mp4';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = 'video/mp4; codecs="avc1.4d002a"';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+              mimeType = 'video/mp4';
+              if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'video/webm; codecs=vp9';
+                extensao = 'webm';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                  mimeType = 'video/webm';
+                  extensao = 'webm';
+                }
+              }
             }
           }
-        } catch (procErr) {
-          console.warn("Otimização automática FFmpeg ignorada/timeout, prosseguindo com vídeo direto:", procErr);
+
+          // Conecta o áudio base em loop nativo (sem clonar memória) no stream gravado
+          let audioCtxFallback = null;
+          let audioTrackFallback = null;
+          if (dadosBaseAudio && dadosBaseAudio.audioBufferBase) {
+            try {
+              audioCtxFallback = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+              if (audioCtxFallback.state === 'suspended') {
+                try { await audioCtxFallback.resume(); } catch (e) { }
+              }
+              const sourceNode = audioCtxFallback.createBufferSource();
+              sourceNode.buffer = dadosBaseAudio.audioBufferBase;
+              sourceNode.loop = true;
+              const gainNode = audioCtxFallback.createGain();
+              gainNode.gain.setValueAtTime(1.0, 0);
+              const fadeStart = Math.max(0, duracaoTotal - 1.5);
+              gainNode.gain.setValueAtTime(1.0, fadeStart);
+              gainNode.gain.linearRampToValueAtTime(0.001, duracaoTotal);
+              const destNode = audioCtxFallback.createMediaStreamDestination();
+              sourceNode.connect(gainNode);
+              gainNode.connect(destNode);
+              sourceNode.start(0);
+              audioTrackFallback = destNode.stream.getAudioTracks()[0];
+            } catch (e) {
+              console.warn("Erro ao configurar áudio no fallback:", e);
+            }
+          }
+
+          const streamTracks = [...domCanvasFallback.captureStream(fps).getVideoTracks()];
+          if (audioTrackFallback) {
+            streamTracks.push(audioTrackFallback);
+          }
+          const stream = new MediaStream(streamTracks);
+          const recorder = new MediaRecorder(stream, {
+            mimeType: mimeType,
+            videoBitsPerSecond: targetBitrate
+          });
+
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+          };
+
+          const gravacaoPromise = new Promise((resolve) => {
+            let timeout = setTimeout(() => {
+              resolve(new Blob(chunks, { type: mimeType }));
+            }, 4000);
+            recorder.onstop = () => {
+              clearTimeout(timeout);
+              resolve(new Blob(chunks, { type: mimeType }));
+            };
+          });
+
+          recorder.start(1000);
+
+          const startTime = performance.now();
+          while (true) {
+            if (gravacaoCancelada) {
+              recorder.stop();
+              if (audioCtxFallback) audioCtxFallback.close().catch(() => { });
+              fecharModalExportarVideo();
+              return;
+            }
+
+            const elapsed = (performance.now() - startTime) / 1000;
+            if (elapsed >= duracaoTotal) {
+              if (isMobileDevice) await prepararJanelaImagensParaTempo(duracaoTotal);
+              renderizarFrameInstante(duracaoTotal);
+              break;
+            }
+
+            if (isMobileDevice) await prepararJanelaImagensParaTempo(elapsed);
+            renderizarFrameInstante(elapsed);
+
+            const pct = Math.min(95, Math.round(25 + ((elapsed / duracaoTotal) * 70)));
+            progressFill.style.width = `${pct}%`;
+            let faseNome = isShorts ? "Shorts 9:16" : "Scroll Contínuo";
+            if (!isShorts && enableIntro && elapsed < introDur) {
+              faseNome = "Intro 3 Cards";
+            } else if (!isShorts) {
+              const tempoScroll = enableIntro ? (elapsed - introDur) : elapsed;
+              if (tempoScroll >= scrollCardsDur) {
+                faseNome = "Tela Final YouTube";
+              }
+            }
+            statusText.innerText = `Gravando [${faseNome}]: ${Math.round((elapsed / duracaoTotal) * 100)}% (${elapsed.toFixed(1)}s / ${duracaoTotal.toFixed(1)}s)`;
+
+            await new Promise(r => requestAnimationFrame(r));
+          }
+
+          recorder.stop();
+          if (audioCtxFallback) {
+            audioCtxFallback.close().catch(() => { });
+          }
+          statusText.innerText = "Processando vídeo final com áudio...";
+          videoBlob = await gravacaoPromise;
+          chunks.length = 0;
+        }
+
+        // Libera recursos temporários caso ainda não tenham sido liberados
+        liberarRecursosTemporariosExportacao();
+
+        if (gravacaoCancelada || !videoBlob) {
+          fecharModalExportarVideo();
+          return;
+        }
+
+        // 4.5. OTIMIZAÇÃO AUTOMÁTICA VIA SERVIDOR LOCAL (FFMPEG) — só executa se o servidor local estiver realmente ativo!
+        const precisaOtimizarFfmpeg = servidorFfmpegAtivo && (
+          extensao === 'webm' ||
+          (trackEscolhida !== 'none' && (!usarAudioNoMuxer || usarAudioViaServidorMobile))
+        );
+
+        if (precisaOtimizarFfmpeg) {
+          try {
+            statusText.innerText = "🚀 Finalizando áudio AAC e compatibilidade Galeria/YouTube (FFmpeg)...";
+            progressFill.style.width = "98%";
+
+            const abortCtrl = new AbortController();
+            const timerAbort = setTimeout(() => abortCtrl.abort(), 45000);
+
+            const respProc = await fetch(`/api/processar-video?trilha=${encodeURIComponent(trackEscolhida)}`, {
+              method: 'POST',
+              body: videoBlob,
+              signal: abortCtrl.signal
+            });
+            clearTimeout(timerAbort);
+
+            if (respProc.ok) {
+              const mp4Blob = await respProc.blob();
+              if (mp4Blob && mp4Blob.size > 1000) {
+                videoBlob = mp4Blob;
+                extensao = 'mp4';
+                mimeType = 'video/mp4';
+              }
+            }
+          } catch (procErr) {
+            console.warn("Otimização automática FFmpeg ignorada/timeout, prosseguindo com vídeo direto:", procErr);
+          }
+        }
+
+        // 5. Guarda o vídeo gerado e prepara interface interativa de salvamento
+        ultimoVideoGeradoBlob = videoBlob;
+        ultimoVideoGeradoExtensao = extensao;
+        ultimoVideoGeradoMime = mimeType;
+
+        if (ultimoVideoGeradoUrl) {
+          URL.revokeObjectURL(ultimoVideoGeradoUrl);
+        }
+        ultimoVideoGeradoUrl = URL.createObjectURL(videoBlob);
+
+        // No celular: não pré-carrega o <video> na RAM nem dispara navigator.share automático (evita crash/reset da aba!)
+        const previewVideoEl = document.getElementById('videoPreviewResult');
+        const btnPreviewMob = document.getElementById('btnCarregarPreviewMobile');
+        if (isMobileDevice) {
+          if (previewVideoEl) {
+            previewVideoEl.pause();
+            previewVideoEl.removeAttribute('src');
+            previewVideoEl.style.display = 'none';
+          }
+          if (btnPreviewMob) {
+            btnPreviewMob.style.display = 'flex';
+          }
+        } else {
+          if (previewVideoEl) {
+            previewVideoEl.src = ultimoVideoGeradoUrl;
+            previewVideoEl.style.display = 'block';
+            previewVideoEl.load();
+          }
+          if (btnPreviewMob) {
+            btnPreviewMob.style.display = 'none';
+          }
+        }
+
+        // Pausa para o motor do navegador liberar memória e atualizar a tela com segurança
+        await new Promise(r => setTimeout(r, 60));
+
+        // Transiciona imediatamente para a Área de Sucesso com os Botões prontos
+        document.getElementById('modalProgressArea').style.display = 'none';
+        const successArea = document.getElementById('modalSuccessArea');
+        if (successArea) {
+          successArea.style.display = 'block';
+        }
+
+        mostrarToast("🎉 Vídeo 100% pronto! Toque no botão verde para Salvar no Fotos.");
+      } finally {
+        liberarRecursosTemporariosExportacao();
+        if (outCanvas && outCanvas.width > 1) {
+          try {
+            outCanvas.width = 1;
+            outCanvas.height = 1;
+          } catch (e) { }
+        }
+        if (isMobileDevice && cardsGridEl) {
+          cardsGridEl.style.display = cardsGridPrevDisplay;
+        }
+        if (wakeLock) {
+          wakeLock.release().catch(() => { });
         }
       }
-
-      // 5. Guarda o vídeo gerado e prepara interface interativa de salvamento
-      ultimoVideoGeradoBlob = videoBlob;
-      ultimoVideoGeradoExtensao = extensao;
-      ultimoVideoGeradoMime = mimeType;
-
-      if (ultimoVideoGeradoUrl) {
-        URL.revokeObjectURL(ultimoVideoGeradoUrl);
-      }
-      ultimoVideoGeradoUrl = URL.createObjectURL(videoBlob);
-
-      // No celular: não pré-carrega o <video> na RAM nem dispara navigator.share automático (evita crash/reset da aba!)
-      const previewVideoEl = document.getElementById('videoPreviewResult');
-      const btnPreviewMob = document.getElementById('btnCarregarPreviewMobile');
-      if (isMobileDevice) {
-        if (previewVideoEl) {
-          previewVideoEl.pause();
-          previewVideoEl.removeAttribute('src');
-          previewVideoEl.style.display = 'none';
-        }
-        if (btnPreviewMob) {
-          btnPreviewMob.style.display = 'flex';
-        }
-      } else {
-        if (previewVideoEl) {
-          previewVideoEl.src = ultimoVideoGeradoUrl;
-          previewVideoEl.style.display = 'block';
-          previewVideoEl.load();
-        }
-        if (btnPreviewMob) {
-          btnPreviewMob.style.display = 'none';
-        }
-      }
-
-      // Pausa para o motor do navegador liberar memória e atualizar a tela com segurança
-      await new Promise(r => setTimeout(r, 60));
-
-      // Transiciona imediatamente para a Área de Sucesso com os Botões prontos
-      document.getElementById('modalProgressArea').style.display = 'none';
-      const successArea = document.getElementById('modalSuccessArea');
-      if (successArea) {
-        successArea.style.display = 'block';
-      }
-
-      mostrarToast("🎉 Vídeo 100% pronto! Toque no botão verde para Salvar no Fotos.");
     }
 
     /* ========================================================
