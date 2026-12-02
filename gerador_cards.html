@@ -1108,12 +1108,12 @@
           <span>OPEN YOUTUBE PUBLISHING KIT (TITLES, DESCRIPTION & CHAPTERS)</span>
         </button>
 
-        <!-- Botão Secundário: Baixar Arquivo MP4 Avulso -->
-        <button id="btnBaixarArquivo" type="button" onclick="baixarArquivoVideoDireto()"
-          style="width:100%; padding:11px 16px; font-size:13px; font-weight:700; background:#1c1f26; color:#94a3b8; border:1px solid #333a47; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+        <!-- Botão Secundário: Baixar Arquivo MP4 Avulso (Link nativo <a> para download instantâneo sem bloqueio no Desktop) -->
+        <a id="btnBaixarArquivo" href="#" download="video_matawas_stories.mp4" onclick="return aoClicarBaixarArquivoDireto(event)"
+          style="width:100%; padding:11px 16px; font-size:13px; font-weight:700; background:#1c1f26; color:#e2e8f0; border:1px solid #333a47; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px; text-decoration:none; box-sizing:border-box;">
           <span style="font-size:16px;">💾</span>
-          <span>Baixar Apenas o Vídeo MP4</span>
-        </button>
+          <span id="btnBaixarArquivoTexto">Baixar Apenas o Vídeo MP4</span>
+        </a>
 
         <!-- Botão Extra: Otimizar para YouTube / Celular via FFmpeg -->
         <button id="btnOtimizarFfmpeg" type="button" onclick="otimizarVideoComFFmpeg()"
@@ -6225,6 +6225,59 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       baixarArquivoVideoDireto();
     }
 
+    function obterNomeArquivoVideoAtual(ext = 'mp4') {
+      const tituloAtual = obterTituloHistoria();
+      const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
+      const isShorts = videoFormat === '9:16';
+      const sufixo = isShorts ? '_Shorts' : '';
+      const nomeBase = tituloAtual ? `${sanitizarNomeArquivo(tituloAtual)}${sufixo}` : `video_historia${sufixo}_youtube_${Date.now()}`;
+      return `${nomeBase}.${ext}`;
+    }
+
+    function atualizarLinkDownloadDiretoVideo() {
+      const linkEl = document.getElementById('btnBaixarArquivo');
+      const txtEl = document.getElementById('btnBaixarArquivoTexto');
+      if (!linkEl) return;
+      if (!ultimoVideoGeradoBlob) {
+        linkEl.href = '#';
+        if (txtEl) txtEl.innerText = 'Baixar Apenas o Vídeo MP4';
+        return;
+      }
+      if (!ultimoVideoGeradoUrl) {
+        ultimoVideoGeradoUrl = URL.createObjectURL(ultimoVideoGeradoBlob);
+      }
+      const cleanMime = ultimoVideoGeradoMime && ultimoVideoGeradoMime.includes('webm') ? 'video/webm' : 'video/mp4';
+      const ext = cleanMime === 'video/webm' ? 'webm' : 'mp4';
+      const fileName = obterNomeArquivoVideoAtual(ext);
+      linkEl.href = ultimoVideoGeradoUrl;
+      linkEl.download = fileName;
+      if (txtEl) {
+        const sizeMb = (ultimoVideoGeradoBlob.size / (1024 * 1024)).toFixed(1);
+        txtEl.innerText = `Baixar Apenas o Vídeo ${ext.toUpperCase()} (${sizeMb} MB)`;
+      }
+    }
+
+    function aoClicarBaixarArquivoDireto(event) {
+      if (!ultimoVideoGeradoBlob) {
+        if (event) event.preventDefault();
+        mostrarToast("Nenhum vídeo renderizado ainda.", true);
+        return false;
+      }
+      const cleanMime = ultimoVideoGeradoMime && ultimoVideoGeradoMime.includes('webm') ? 'video/webm' : 'video/mp4';
+      const ext = cleanMime === 'video/webm' ? 'webm' : 'mp4';
+      // Se já for MP4, deixa o navegador executar o download nativo do <a href="blob:..." download="..."> sem nenhum await!
+      if (ext === 'mp4') {
+        atualizarLinkDownloadDiretoVideo();
+        const sizeMb = (ultimoVideoGeradoBlob.size / (1024 * 1024)).toFixed(1);
+        mostrarToast(`✓ Download iniciado (${sizeMb} MB) para a pasta Downloads!`);
+        return true;
+      }
+      // Se for WebM, tenta converter com FFmpeg antes de baixar
+      if (event) event.preventDefault();
+      baixarArquivoVideoDireto();
+      return false;
+    }
+
     async function baixarArquivoVideoDireto() {
       if (!ultimoVideoGeradoBlob) {
         mostrarToast("Nenhum vídeo renderizado.", true);
@@ -6247,6 +6300,8 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
               ultimoVideoGeradoBlob = mp4Blob;
               ultimoVideoGeradoExtensao = 'mp4';
               ultimoVideoGeradoMime = 'video/mp4';
+              if (ultimoVideoGeradoUrl) URL.revokeObjectURL(ultimoVideoGeradoUrl);
+              ultimoVideoGeradoUrl = URL.createObjectURL(mp4Blob);
               cleanMime = 'video/mp4';
               ext = 'mp4';
             }
@@ -6254,22 +6309,27 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         } catch (e) { }
       }
 
-      const tituloAtual = obterTituloHistoria();
-      const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
-      const isShorts = videoFormat === '9:16';
-      const sufixo = isShorts ? '_Shorts' : '';
-      const nomeBase = tituloAtual ? `${sanitizarNomeArquivo(tituloAtual)}${sufixo}` : `video_historia${sufixo}_youtube_${Date.now()}`;
-      const videoUrl = URL.createObjectURL(ultimoVideoGeradoBlob);
-      const downloadLink = document.createElement('a');
-      downloadLink.href = videoUrl;
-      downloadLink.download = `${nomeBase}.${ext}`;
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      setTimeout(() => {
-        try { document.body.removeChild(downloadLink); } catch (e) { }
-        try { URL.revokeObjectURL(videoUrl); } catch (e) { }
-      }, 1000);
-      mostrarToast("✓ Download iniciado para a pasta Downloads/Arquivos!");
+      try {
+        if (!ultimoVideoGeradoUrl) {
+          ultimoVideoGeradoUrl = URL.createObjectURL(ultimoVideoGeradoBlob);
+        }
+        atualizarLinkDownloadDiretoVideo();
+        const fileName = obterNomeArquivoVideoAtual(ext);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = ultimoVideoGeradoUrl;
+        downloadLink.download = fileName;
+        downloadLink.style.display = 'none';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        setTimeout(() => {
+          try { document.body.removeChild(downloadLink); } catch (e) { }
+        }, 5000);
+        const sizeMb = (ultimoVideoGeradoBlob.size / (1024 * 1024)).toFixed(1);
+        mostrarToast(`✓ Download iniciado (${sizeMb} MB) para a pasta Downloads!`);
+      } catch (err) {
+        console.error("Erro ao iniciar download do vídeo:", err);
+        mostrarToast("Erro ao iniciar download do vídeo: " + (err.message || err), true);
+      }
     }
 
     async function otimizarVideoComFFmpeg() {
@@ -6296,6 +6356,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           ultimoVideoGeradoMime = 'video/mp4';
           if (ultimoVideoGeradoUrl) URL.revokeObjectURL(ultimoVideoGeradoUrl);
           ultimoVideoGeradoUrl = URL.createObjectURL(mp4Blob);
+          atualizarLinkDownloadDiretoVideo();
           ativarPreviewVideoGerado();
           mostrarToast("🎉 Vídeo 100% otimizado! Áudio estéreo AAC e compatibilidade total YouTube!");
         } else {
@@ -7447,6 +7508,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           URL.revokeObjectURL(ultimoVideoGeradoUrl);
         }
         ultimoVideoGeradoUrl = URL.createObjectURL(videoBlob);
+        atualizarLinkDownloadDiretoVideo();
 
         // No celular: não pré-carrega o <video> na RAM nem dispara navigator.share automático (evita crash/reset da aba!)
         const previewVideoEl = document.getElementById('videoPreviewResult');
