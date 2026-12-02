@@ -1774,6 +1774,99 @@
         </div>
       </div>
 
+      <!-- OPÇÃO 4: CORES POP DE ANIME + SELOS VIRAIS, SETAS E CÍRCULOS DE DESTAQUE -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-bottom: 18px;">
+        <!-- Cores / Pop de Anime -->
+        <div style="background: #11141b; border: 1px solid #282f3a; border-radius: 10px; padding: 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <strong style="font-size:12px; color:#38bdf8;">🎨 Cores &amp; Pop de Anime (Destaque no Feed)</strong>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" onclick="aplicarPresetCorThumb('normal')" style="background:#1c212c; border:1px solid #334155; color:#cbd5e1; font-size:10px; font-weight:700; padding:3px 7px; border-radius:5px; cursor:pointer;">Normal</button>
+              <button type="button" onclick="aplicarPresetCorThumb('pop')" style="background:rgba(245,158,11,0.18); border:1px solid #f59e0b; color:#fbbf24; font-size:10px; font-weight:800; padding:3px 7px; border-radius:5px; cursor:pointer;">🔥 Anime Pop</button>
+              <button type="button" onclick="aplicarPresetCorThumb('ssj')" style="background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#38bdf8; font-size:10px; font-weight:800; padding:3px 7px; border-radius:5px; cursor:pointer;">⚡ Super Glow</button>
+              <button type="button" onclick="aplicarPresetCorThumb('dark')" style="background:rgba(168,85,247,0.16); border:1px solid #a855f7; color:#d8b4fe; font-size:10px; font-weight:800; padding:3px 7px; border-radius:5px; cursor:pointer;">🌑 Épico</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label style="font-size:11px; color:#94a3b8; width:74px;">Brilho:</label>
+              <input type="range" id="thumbBrightnessRange" min="80" max="135" value="106" oninput="atualizarFiltrosCorThumb()" style="flex:1; accent-color:#38bdf8;">
+              <span id="thumbBrightnessVal" style="font-size:11px; color:#fff; font-family:monospace; width:38px; text-align:right;">106%</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label style="font-size:11px; color:#94a3b8; width:74px;">Contraste:</label>
+              <input type="range" id="thumbContrastRange" min="85" max="145" value="116" oninput="atualizarFiltrosCorThumb()" style="flex:1; accent-color:#38bdf8;">
+              <span id="thumbContrastVal" style="font-size:11px; color:#fff; font-family:monospace; width:38px; text-align:right;">116%</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label style="font-size:11px; color:#94a3b8; width:74px;">Saturação:</label>
+              <input type="range" id="thumbSaturateRange" min="80" max="175" value="130" oninput="atualizarFiltrosCorThumb()" style="flex:1; accent-color:#f59e0b;">
+              <span id="thumbSaturateVal" style="font-size:11px; color:#fbbf24; font-family:monospace; width:38px; text-align:right;">130%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selos Virais, Setas & Círculos de Destaque -->
+        <div style="background: #11141b; border: 1px solid #282f3a; border-radius: 10px; padding: 12px;">
+          <strong style="font-size:12px; color:#f59e0b; display:block; margin-bottom:8px;">🎯 Selos Virais, Setas &amp; Círculos (CTR Booster)</strong>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+            <div>
+              <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Selo de Impacto:</label>
+              <select id="thumbBadgeSelect" onchange="aoAlterarSeloThumb()"
+                style="width:100%; padding:6px; background:#0c0e12; border:1px solid #2e3646; color:#fbbf24; border-radius:6px; font-size:11.5px; font-weight:700;">
+                <option value="none" selected>Nenhum Selo</option>
+                <option value="WHAT IF?">⚡ WHAT IF?</option>
+                <option value="NEW FORM!">🔥 NEW FORM!</option>
+                <option value="VS">⚔️ VS (Central)</option>
+                <option value="BETRAYED!">💀 BETRAYED!</option>
+                <option value="STRONGEST!">👑 STRONGEST!</option>
+                <option value="SHOCKING!">😱 SHOCKING!</option>
+                <option value="custom">✏️ Texto Personalizado...</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Posição do Selo:</label>
+              <select id="thumbBadgePosSelect" onchange="renderizarThumbnailGokuCanvas()"
+                style="width:100%; padding:6px; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; font-size:11.5px;">
+                <option value="top-center" selected>Topo Centro</option>
+                <option value="top-left">Topo Esquerdo</option>
+                <option value="top-right">Topo Direito</option>
+                <option value="center">Centro da Imagem</option>
+              </select>
+            </div>
+          </div>
+
+          <input type="text" id="thumbBadgeCustomInput" placeholder="Digite o texto do selo (ex: PART 2!)" oninput="renderizarThumbnailGokuCanvas()"
+            style="display:none; width:100%; margin-bottom:8px; padding:6px 8px; background:#0c0e12; border:1px solid #f59e0b; color:#fff; border-radius:6px; font-size:11.5px; font-weight:700; text-transform:uppercase;">
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Seta de Destaque:</label>
+              <select id="thumbArrowSelect" onchange="renderizarThumbnailGokuCanvas()"
+                style="width:100%; padding:6px; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; font-size:11.5px;">
+                <option value="none" selected>Sem Seta</option>
+                <option value="red-0">🔴 Vermelha ➔ Quadro 1</option>
+                <option value="red-1">🔴 Vermelha ➔ Quadro 2</option>
+                <option value="red-2">🔴 Vermelha ➔ Quadro 3</option>
+                <option value="yellow-1">🟡 Amarela ➔ Quadro 2</option>
+                <option value="yellow-2">🟡 Amarela ➔ Quadro 3</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Círculo de Destaque:</label>
+              <select id="thumbCircleSelect" onchange="renderizarThumbnailGokuCanvas()"
+                style="width:100%; padding:6px; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; font-size:11.5px;">
+                <option value="none" selected>Sem Círculo</option>
+                <option value="0">⭕ Destacar Quadro 1</option>
+                <option value="1">⭕ Destacar Quadro 2</option>
+                <option value="2">⭕ Destacar Quadro 3</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- BOTÕES DE EXPORTAÇÃO E DOWNLOAD -->
       <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center;">
         <button type="button" class="btn-secondary" style="padding: 11px 18px;"
@@ -4416,7 +4509,219 @@ Deja tu Like 👍 y comenta qué opinas sobre esta historia y qué debería pasa
       const elEsDesc = document.getElementById('kitEspanholDescricaoText');
       if (elEsDesc) elEsDesc.value = kit.descricaoEspanhol;
 
+      // Preview imediato do arquivo .SRT original sincronizado com os cards
+      const elSrt = document.getElementById('kitSrtPreviewText');
+      if (elSrt) elSrt.value = gerarConteudoSrtSincronizado();
+      const elSrtSt = document.getElementById('kitSrtStatusText');
+      if (elSrtSt) elSrtSt.style.display = 'none';
+
       modal.style.display = 'flex';
+    }
+
+    function formatarTempoSrt(segundos) {
+      const msTotal = Math.max(0, Math.round((segundos || 0) * 1000));
+      const h = Math.floor(msTotal / 3600000);
+      const m = Math.floor((msTotal % 3600000) / 60000);
+      const s = Math.floor((msTotal % 60000) / 1000);
+      const ms = msTotal % 1000;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+    }
+
+    function calcularEntradasLegendaCards() {
+      const durPorCard = parseFloat(document.getElementById('videoCardDuration')?.value || 5);
+      const videoFormat = document.getElementById('videoFormatSelect')?.value || '16:9';
+      const isShorts = videoFormat === '9:16';
+      const enableIntro = !isShorts && (document.getElementById('enableIntroTransition')?.checked !== false);
+      const introDur = enableIntro ? 8.2 : 0;
+
+      const entradas = [];
+      let realIdx = 0;
+
+      cards.forEach((c) => {
+        if (!c || isCardSubscribeOuMeta(c)) return;
+        const txt = (c.text || '').replace(/\s+/g, ' ').trim();
+        if (!txt) {
+          realIdx++;
+          return;
+        }
+
+        let startSec = 0;
+        let endSec = durPorCard;
+
+        if (!isShorts && enableIntro) {
+          if (realIdx === 0) {
+            startSec = 0.2;
+            endSec = 2.4;
+          } else if (realIdx === 1) {
+            startSec = 2.4;
+            endSec = 4.6;
+          } else if (realIdx === 2) {
+            startSec = 4.6;
+            endSec = introDur;
+          } else {
+            startSec = introDur + ((realIdx - 3) * durPorCard);
+            endSec = startSec + Math.max(1.2, durPorCard - 0.15);
+          }
+        } else {
+          startSec = realIdx * durPorCard;
+          endSec = startSec + Math.max(1.2, durPorCard - 0.15);
+        }
+
+        entradas.push({ startSec, endSec, text: txt });
+        realIdx++;
+      });
+
+      return entradas;
+    }
+
+    function gerarConteudoSrtSincronizado(textosOverride = null) {
+      const entradas = calcularEntradasLegendaCards();
+      if (entradas.length === 0) return '';
+      return entradas.map((ent, idx) => {
+        const textoFinal = (Array.isArray(textosOverride) && textosOverride[idx])
+          ? String(textosOverride[idx]).trim()
+          : ent.text;
+        return `${idx + 1}\n${formatarTempoSrt(ent.startSec)} --> ${formatarTempoSrt(ent.endSec)}\n${textoFinal}`;
+      }).join('\n\n') + '\n';
+    }
+
+    async function traduzirTextosSrtComGemini(textos, idiomaAlvo) {
+      const activeKey = (document.getElementById('geminiApiKeyInput')?.value || localStorage.getItem('gemini_api_key') || (window.MATAWAS_ENV_CONFIG && window.MATAWAS_ENV_CONFIG.apiKey) || '').trim();
+      if (!activeKey) {
+        throw new Error('Configure sua chave da API do Gemini (✨ Gerar com IA) para traduzir legendas automaticamente.');
+      }
+      const llmModel = (window.MATAWAS_ENV_CONFIG && window.MATAWAS_ENV_CONFIG.llmModel) || 'gemini-2.5-flash';
+      const nomesIdioma = {
+        es: 'Spanish (neutral Latin American Spanish, exciting anime storytelling tone)',
+        pt: 'Portuguese (Brazilian Portuguese, exciting anime storytelling tone)',
+        en: 'English (punchy modern YouTube anime storytelling tone)'
+      };
+      const idiomaDesc = nomesIdioma[idiomaAlvo] || 'Spanish';
+
+      const payloadNumerado = textos.map((t, i) => `${i + 1}|||${t}`).join('\n');
+      const prompt = `Translate EVERY line below into ${idiomaDesc}.
+Keep Dragon Ball character names accurate (Goku, Vegeta, Gohan, Goten, Bardock, Raditz, Frieza, Broly, Beerus, Super Saiyan, etc.).
+STRICT OUTPUT FORMAT: Return ONLY the translated lines in the exact same numbered format "N|||translated text", one per line, with the EXACT same count (${textos.length} lines), no markdown, no extra commentary.
+
+${payloadNumerado}`;
+
+      const modelosCandidatos = [llmModel, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter((v, i, a) => v && a.indexOf(v) === i);
+      let textoGerado = '';
+      let ultimoErro = '';
+
+      for (const modelo of modelosCandidatos) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${activeKey}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }]
+            })
+          });
+          const data = await resp.json();
+          const out = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (out) {
+            textoGerado = out;
+            break;
+          }
+          ultimoErro = data.error?.message || `HTTP ${resp.status}`;
+        } catch (e) {
+          ultimoErro = e.message || String(e);
+        }
+      }
+
+      if (!textoGerado) {
+        throw new Error(ultimoErro || 'Falha ao traduzir legendas com o Gemini.');
+      }
+
+      const traduzidos = [...textos];
+      const linhas = textoGerado.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      linhas.forEach((linha, posFallback) => {
+        const m = linha.match(/^(\d+)\s*\|\|\|\s*(.+)$/);
+        if (m) {
+          const idx = parseInt(m[1], 10) - 1;
+          if (idx >= 0 && idx < traduzidos.length) {
+            traduzidos[idx] = m[2].trim();
+          }
+        } else if (posFallback < traduzidos.length && !linha.startsWith('```')) {
+          traduzidos[posFallback] = linha.replace(/^\d+[\.\)\-:]\s*/, '').trim();
+        }
+      });
+
+      return traduzidos;
+    }
+
+    async function baixarLegendaSrtYouTube(idioma = 'original') {
+      const entradas = calcularEntradasLegendaCards();
+      if (entradas.length === 0) {
+        mostrarToast('Adicione pelo menos 1 card com texto para gerar legendas .SRT.', true);
+        return;
+      }
+
+      const statusEl = document.getElementById('kitSrtStatusText');
+      const previewEl = document.getElementById('kitSrtPreviewText');
+      const btnMap = { es: 'btnSrtEs', pt: 'btnSrtPt', en: 'btnSrtEn' };
+      const btnEl = btnMap[idioma] ? document.getElementById(btnMap[idioma]) : null;
+      const btnTxtAntigo = btnEl ? btnEl.innerHTML : '';
+
+      try {
+        let srtConteudo = '';
+        let sufixo = 'ORIGINAL';
+
+        if (idioma === 'original') {
+          srtConteudo = gerarConteudoSrtSincronizado();
+        } else {
+          sufixo = idioma.toUpperCase();
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerText = '⏳ Traduzindo com IA...';
+          }
+          if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.style.color = '#fbbf24';
+            statusEl.innerText = `⏳ Traduzindo ${entradas.length} legendas sincronizadas para ${sufixo} via Gemini...`;
+          }
+          const traduzidos = await traduzirTextosSrtComGemini(entradas.map(e => e.text), idioma);
+          srtConteudo = gerarConteudoSrtSincronizado(traduzidos);
+        }
+
+        if (previewEl) previewEl.value = srtConteudo;
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#4ade80';
+          statusEl.innerText = `✅ Legenda ${sufixo} (${entradas.length} blocos sincronizados) pronta e baixada!`;
+        }
+
+        const titulo = obterTituloHistoria();
+        const nomeBase = sanitizarNomeArquivo(titulo, `manga_stories_${Date.now()}`);
+        const fileName = `${nomeBase}_${sufixo}.srt`;
+        const blob = new Blob([srtConteudo], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          try { document.body.removeChild(a); } catch (e) { }
+          try { URL.revokeObjectURL(url); } catch (e) { }
+        }, 4000);
+        mostrarToast(`💬 Legenda ${fileName} baixada! Suba na aba Legendas do YouTube Studio.`);
+      } catch (err) {
+        console.error('Erro ao gerar SRT:', err);
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#f87171';
+          statusEl.innerText = `❌ ${err.message || err}`;
+        }
+        mostrarToast(err.message || 'Erro ao gerar legenda .SRT.', true);
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = btnTxtAntigo;
+        }
+      }
     }
 
     function fecharModalKitYouTube() {
@@ -8120,6 +8425,190 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       });
     }
 
+    function aplicarPresetCorThumb(preset) {
+      const map = {
+        normal: { b: 100, c: 100, s: 100 },
+        pop: { b: 106, c: 118, s: 138 },
+        ssj: { b: 110, c: 124, s: 152 },
+        dark: { b: 94, c: 130, s: 115 }
+      };
+      const p = map[preset] || map.pop;
+      const bEl = document.getElementById('thumbBrightnessRange');
+      const cEl = document.getElementById('thumbContrastRange');
+      const sEl = document.getElementById('thumbSaturateRange');
+      if (bEl) bEl.value = p.b;
+      if (cEl) cEl.value = p.c;
+      if (sEl) sEl.value = p.s;
+      atualizarFiltrosCorThumb();
+    }
+
+    function atualizarFiltrosCorThumb() {
+      const b = document.getElementById('thumbBrightnessRange')?.value || 100;
+      const c = document.getElementById('thumbContrastRange')?.value || 100;
+      const s = document.getElementById('thumbSaturateRange')?.value || 100;
+      const bLbl = document.getElementById('thumbBrightnessVal');
+      const cLbl = document.getElementById('thumbContrastVal');
+      const sLbl = document.getElementById('thumbSaturateVal');
+      if (bLbl) bLbl.innerText = `${b}%`;
+      if (cLbl) cLbl.innerText = `${c}%`;
+      if (sLbl) sLbl.innerText = `${s}%`;
+      renderizarThumbnailGokuCanvas();
+    }
+
+    function aoAlterarSeloThumb() {
+      const val = document.getElementById('thumbBadgeSelect')?.value || 'none';
+      const customInp = document.getElementById('thumbBadgeCustomInput');
+      if (customInp) customInp.style.display = val === 'custom' ? 'block' : 'none';
+      if (val === 'VS') {
+        const posEl = document.getElementById('thumbBadgePosSelect');
+        if (posEl) posEl.value = 'center';
+      }
+      renderizarThumbnailGokuCanvas();
+    }
+
+    function desenharCirculoDestaqueThumb(ctx, cx, cy, rx, ry) {
+      ctx.save();
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#000000';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, -0.08, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.9)';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#ff2e2e';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, -0.08, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function desenharSetaDestaqueThumb(ctx, x1, y1, x2, y2, cor = '#ff2e2e') {
+      ctx.save();
+      const cpx = (x1 + x2) / 2;
+      const cpy = Math.min(y1, y2) - 48;
+      const angle = Math.atan2(y2 - cpy, x2 - cpx);
+      const headLen = 36;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Contorno preto grosso para máximo contraste no YouTube
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+      ctx.stroke();
+
+      // Corpo colorido brilhante
+      ctx.shadowColor = cor;
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = cor;
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+      ctx.stroke();
+
+      // Ponta da seta
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#000000';
+      ctx.stroke();
+      ctx.fillStyle = cor;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function desenharSeloViralThumb(ctx, texto, pos, W, topH) {
+      if (!texto) return;
+      ctx.save();
+      const txt = texto.toUpperCase().trim();
+      const isVs = txt === 'VS';
+
+      if (isVs) {
+        const cx = pos === 'top-left' ? 210 : (pos === 'top-right' ? W - 210 : W / 2);
+        const cy = pos === 'center' ? topH * 0.5 : 86;
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.08);
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, 62, 0, Math.PI * 2);
+        const g = ctx.createLinearGradient(-60, -60, 60, 60);
+        g.addColorStop(0, '#ff4757');
+        g.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.font = "900 54px 'Fredoka', 'Montserrat', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#000000';
+        ctx.strokeText('VS', 0, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('VS', 0, 3);
+        ctx.restore();
+        return;
+      }
+
+      ctx.font = "900 38px 'Fredoka', 'Montserrat', sans-serif";
+      const metrics = ctx.measureText(txt);
+      const padX = 26;
+      const boxW = Math.min(W - 80, Math.ceil(metrics.width + padX * 2));
+      const boxH = 64;
+
+      let cx = W / 2;
+      let cy = 54;
+      if (pos === 'top-left') cx = (boxW / 2) + 28;
+      if (pos === 'top-right') cx = W - (boxW / 2) - 28;
+      if (pos === 'center') cy = topH * 0.5;
+
+      ctx.translate(cx, cy);
+      ctx.rotate(pos === 'top-right' ? 0.04 : -0.04);
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 5;
+
+      const grad = ctx.createLinearGradient(-boxW / 2, -boxH / 2, boxW / 2, boxH / 2);
+      if (txt.includes('BETRAY') || txt.includes('SHOCK')) {
+        grad.addColorStop(0, '#dc2626');
+        grad.addColorStop(1, '#991b1b');
+      } else {
+        grad.addColorStop(0, '#ef4444');
+        grad.addColorStop(1, '#f59e0b');
+      }
+
+      pathCardArredondado(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 14);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#000000';
+      ctx.strokeText(txt, 0, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(txt, 0, 2);
+      ctx.restore();
+    }
+
     // RENDERIZAÇÃO COMPLETA DA THUMBNAIL (1280x720) NO CANVAS
     async function renderizarThumbnailGokuCanvas() {
       const canvas = document.getElementById('canvasGokuThumb');
@@ -8136,6 +8625,14 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const borderColor = borderSelect ? borderSelect.value : '#ffffff';
       const barHeightSelect = document.getElementById('thumbBarHeightSelect');
       const barHeight = barHeightSelect ? (parseInt(barHeightSelect.value, 10) || 208) : 208;
+
+      // Filtros de Cor / Pop de Anime (aplicados apenas às artes dos 3 quadros!)
+      const brVal = parseInt(document.getElementById('thumbBrightnessRange')?.value || '100', 10);
+      const ctVal = parseInt(document.getElementById('thumbContrastRange')?.value || '100', 10);
+      const stVal = parseInt(document.getElementById('thumbSaturateRange')?.value || '100', 10);
+      const filtroCss = (brVal !== 100 || ctVal !== 100 || stVal !== 100)
+        ? `brightness(${brVal}%) contrast(${ctVal}%) saturate(${stVal}%)`
+        : 'none';
 
       // Atualiza indicador de fonte
       const fontInd = document.getElementById('thumbFontIndicator');
@@ -8156,6 +8653,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const colW = Math.floor((W - (2 * sepW)) / 3); // 424px
 
       // Limpa fundo em preto absoluto
+      ctx.filter = 'none';
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
@@ -8166,7 +8664,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         (colW * 2) + (sepW * 2)
       ];
 
-      // 1. Renderiza imagens nos 3 quadros
+      // 1. Renderiza imagens nos 3 quadros (com filtro Anime Pop)
       for (let i = 0; i < 3; i++) {
         const panel = thumbState.panels[i];
         const colX = colXPositions[i];
@@ -8179,9 +8677,12 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         if (imgSrc) {
           const imgEl = await obterElementoImagemAsync(imgSrc);
           if (imgEl) {
+            ctx.save();
+            ctx.filter = filtroCss;
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             desenharImagemCoverCanvas(ctx, imgEl, colX, 0, colW, topH, panel.offsetY);
+            ctx.restore();
           } else {
             desenharPlaceholderPainel(ctx, colX, 0, colW, topH, i);
           }
@@ -8189,6 +8690,7 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           desenharPlaceholderPainel(ctx, colX, 0, colW, topH, i);
         }
       }
+      ctx.filter = 'none';
 
       // 2. Renderiza a barra preta inferior sólida
       ctx.fillStyle = '#000000';
@@ -8202,6 +8704,42 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         // Linhas verticais que cruzam toda a thumbnail do topo até o rodapé
         ctx.fillRect(colW, 0, sepW, H);
         ctx.fillRect((colW * 2) + sepW, 0, sepW, H);
+      }
+
+      // 3.5. Elementos de CTR (Círculo de Destaque, Seta e Selo Viral)
+      const circleVal = document.getElementById('thumbCircleSelect')?.value || 'none';
+      if (circleVal !== 'none') {
+        const cIdx = parseInt(circleVal, 10);
+        if (cIdx >= 0 && cIdx <= 2) {
+          const cx = colXPositions[cIdx] + (colW / 2);
+          const cy = topH * 0.48;
+          desenharCirculoDestaqueThumb(ctx, cx, cy, colW * 0.37, topH * 0.37);
+        }
+      }
+
+      const arrowVal = document.getElementById('thumbArrowSelect')?.value || 'none';
+      if (arrowVal !== 'none') {
+        const [corKey, idxStr] = arrowVal.split('-');
+        const aIdx = parseInt(idxStr, 10);
+        const corSeta = corKey === 'yellow' ? '#fbbf24' : '#ff2e2e';
+        if (aIdx === 0) {
+          desenharSetaDestaqueThumb(ctx, colXPositions[1] + 50, topH * 0.25, colXPositions[0] + colW * 0.62, topH * 0.44, corSeta);
+        } else if (aIdx === 1) {
+          desenharSetaDestaqueThumb(ctx, colXPositions[0] + colW * 0.72, topH * 0.24, colXPositions[1] + colW * 0.42, topH * 0.44, corSeta);
+        } else if (aIdx === 2) {
+          desenharSetaDestaqueThumb(ctx, colXPositions[1] + colW * 0.72, topH * 0.24, colXPositions[2] + colW * 0.42, topH * 0.44, corSeta);
+        }
+      }
+
+      const badgeVal = document.getElementById('thumbBadgeSelect')?.value || 'none';
+      if (badgeVal !== 'none') {
+        const badgePos = document.getElementById('thumbBadgePosSelect')?.value || 'top-center';
+        const badgeTxt = badgeVal === 'custom'
+          ? (document.getElementById('thumbBadgeCustomInput')?.value || '').trim()
+          : badgeVal;
+        if (badgeTxt) {
+          desenharSeloViralThumb(ctx, badgeTxt, badgePos, W, topH);
+        }
       }
 
       // 4. Renderiza os ganchos de texto de alto impacto (em CAIXA ALTA)
@@ -8908,6 +9446,41 @@ Retorne ESTRITAMENTE um objeto JSON válido neste formato:
           </div>
           <textarea id="kitEspanholDescricaoText" rows="4" readonly style="width:100%; background:#0c0e12; border:1px solid #232936; border-radius:6px; color:#e2e8f0; font-family:inherit; font-size:12px; padding:8px; resize:vertical;"></textarea>
         </div>
+      </div>
+
+      <!-- LEGENDAS .SRT SINCRONIZADAS PARA YOUTUBE STUDIO (ORIGINAL / ES / PT / EN) -->
+      <div style="background:#11141b; border:1px solid #2ed573; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <strong style="color:#4ade80; font-size:12.5px;">💬 Legendas .SRT Sincronizadas (Subir no YouTube Studio)</strong>
+          <button type="button" onclick="copiarTextoElemento('kitSrtPreviewText', 'Legenda .SRT copiada!')"
+            style="background:#1e293b; border:1px solid #2ed573; color:#4ade80; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:5px; cursor:pointer;">
+            📋 Copiar .SRT
+          </button>
+        </div>
+        <p style="font-size:11.5px; color:#94a3b8; margin:0 0 10px 0; line-height:1.4;">
+          Sincronizadas automaticamente com o tempo exato de cada card do seu vídeo! No YouTube Studio, abra <strong>Legendas ➔ Adicionar idioma ➔ Fazer upload do arquivo (Com marcações de tempo)</strong>.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <button type="button" onclick="baixarLegendaSrtYouTube('original')"
+            style="background:#1e293b; border:1px solid #4ade80; color:#4ade80; font-size:11px; font-weight:800; padding:6px 10px; border-radius:6px; cursor:pointer;">
+            💾 Baixar .SRT Original
+          </button>
+          <button type="button" id="btnSrtEs" onclick="baixarLegendaSrtYouTube('es')"
+            style="background:rgba(56, 189, 248, 0.14); border:1px solid #38bdf8; color:#38bdf8; font-size:11px; font-weight:800; padding:6px 10px; border-radius:6px; cursor:pointer;">
+            🇪🇸 Gerar &amp; Baixar .SRT Espanhol (IA)
+          </button>
+          <button type="button" id="btnSrtPt" onclick="baixarLegendaSrtYouTube('pt')"
+            style="background:rgba(46, 213, 115, 0.14); border:1px solid #2ed573; color:#4ade80; font-size:11px; font-weight:800; padding:6px 10px; border-radius:6px; cursor:pointer;">
+            🇧🇷 Gerar &amp; Baixar .SRT Português (IA)
+          </button>
+          <button type="button" id="btnSrtEn" onclick="baixarLegendaSrtYouTube('en')"
+            style="background:rgba(245, 158, 11, 0.14); border:1px solid #f59e0b; color:#fbbf24; font-size:11px; font-weight:800; padding:6px 10px; border-radius:6px; cursor:pointer;">
+            🇺🇸 Gerar &amp; Baixar .SRT Inglês (IA)
+          </button>
+        </div>
+        <div id="kitSrtStatusText" style="font-size:11px; color:#94a3b8; margin-bottom:6px; display:none;"></div>
+        <textarea id="kitSrtPreviewText" rows="5" readonly
+          style="width:100%; background:#0c0e12; border:1px solid #232936; border-radius:6px; color:#cbd5e1; font-family:monospace; font-size:11px; padding:8px; resize:vertical;"></textarea>
       </div>
 
       <button class="btn-secondary" style="width:100%; padding:10px;" onclick="fecharModalKitYouTube()">
