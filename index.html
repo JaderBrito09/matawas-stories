@@ -783,6 +783,11 @@
         style="display:none; align-items:center; gap:6px; background:linear-gradient(135deg, #4285f4, #ea4335, #fbbc05, #34a853); padding:7px 14px; border-radius:20px; font-size:12.5px; font-weight:700; color:#fff; box-shadow:0 0 14px rgba(66,133,244,0.5);">
         <span>⚡</span> <span id="aiQueueCount">1</span> gerando com IA...
       </div>
+      <button class="btn-gemini-resolve" onclick="abrirModalRadarIdeias()"
+        style="background: linear-gradient(135deg, #f59e0b, #ef4444); border:none; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);"
+        title="Gere 10 ideias virais de What-If de Dragon Ball com título, sinopse e ganchos de thumbnail, e transforme em roteiro completo em 1 clique!">
+        💡 Radar de Ideias
+      </button>
       <button class="btn-gemini-resolve" onclick="abrirModalGeminiResolve()"
         title="Cole seu roteiro com cenas e deixe o Gemini criar todos os cards e imagens automaticamente!">
         🧠 O Gemini Resolve
@@ -9547,6 +9552,68 @@ Retorne ESTRITAMENTE um objeto JSON válido neste formato:
     </div>
   </div>
 
+  <!-- MODAL: RADAR DE IDEIAS VIRAIS DE "WHAT-IF" (10 IDEIAS + ROTEIRO 1 CLIQUE) -->
+  <div class="modal-overlay" id="modalRadarIdeias" style="display:none;">
+    <div class="modal-box" style="max-width:860px; width:95%; max-height:90vh; overflow-y:auto; text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0; font-size:20px; color:#fbbf24; display:flex; align-items:center; gap:8px;">
+          <span>💡</span> Radar de Ideias Virais — Dragon Ball "What-If"
+        </h3>
+        <button type="button" onclick="fecharModalRadarIdeias()" style="background:transparent; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
+      </div>
+      <p style="font-size:12.5px; color:#94a3b8; margin:0 0 14px 0; line-height:1.45;">
+        Gere <strong>10 ideias prontas com alto CTR</strong> (Título + Sinopse + os 3 Ganchos da Thumbnail estilo Goku Show) e clique em <strong>✨ Gerar Roteiro Completo</strong> para enviar direto pro <em>O Gemini Resolve</em>!
+      </p>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:10px; background:#11141b; border:1px solid #282f3a; border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div>
+          <label style="font-size:11px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Personagem / Tema (Opcional):</label>
+          <input type="text" id="radarTemaInput" placeholder="Ex: Bardock, Goten, Vegeta..."
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; padding:7px 9px; font-size:12px;">
+        </div>
+        <div>
+          <label style="font-size:11px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Estilo / Gatilho Viral:</label>
+          <select id="radarEstiloSelect"
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#fbbf24; border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;">
+            <option value="mix" selected>🔥 Mix Viral (Goku Show / Alt. DB)</option>
+            <option value="traicao">💔 Traição / Reviravolta Emocional</option>
+            <option value="origem">👶 Infância / Origem Alterada</option>
+            <option value="poder">⚡ Poder Proibido / Nova Forma</option>
+            <option value="vilao">👑 Vilão Virou Herói / Aliança</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Idioma das Ideias/Roteiro:</label>
+          <select id="radarIdiomaSelect"
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#38bdf8; border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;">
+            <option value="en" selected>🇺🇸 Inglês (YouTube Global)</option>
+            <option value="pt">🇧🇷 Português (Brasil)</option>
+            <option value="es">🇪🇸 Espanhol (Latam/ES)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Cenas ao Gerar Roteiro:</label>
+          <select id="radarCenasCountSelect"
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#4ade80; border-radius:6px; padding:7px 9px; font-size:12px; font-weight:700;">
+            <option value="20">20 Cenas (~2 min)</option>
+            <option value="30" selected>30 Cenas (~3 min - Ideal)</option>
+            <option value="40">40 Cenas (~4 min - Longo)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" id="btnGerarRadarIdeias" onclick="gerarIdeiasViraisGemini()"
+          style="flex:1; min-width:240px; background:linear-gradient(135deg, #f59e0b, #ef4444); border:none; color:#fff; font-weight:800; font-size:13.5px; padding:11px 18px; border-radius:8px; cursor:pointer; box-shadow:0 4px 16px rgba(245,158,11,0.35);">
+          🧠 Gerar 10 Ideias Virais com Gemini
+        </button>
+        <span id="radarStatusText" style="font-size:12px; color:#94a3b8;"></span>
+      </div>
+
+      <div id="radarIdeiasLista" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap:12px;"></div>
+    </div>
+  </div>
+
   <!-- MODAL: GALERIA LOCAL DE PROJETOS (📁 MEUS PROJETOS - INDEXEDDB) -->
   <div class="modal-overlay" id="modalMeusProjetos" style="display:none;">
     <div class="modal-box" style="max-width:780px; width:94%; max-height:88vh; overflow-y:auto; text-align:left;">
@@ -10318,6 +10385,271 @@ Retorne ESTRITAMENTE um objeto JSON válido neste formato:
         if (btn) {
           btn.disabled = false;
           btn.innerText = '🚀 Enviar Vídeo + Thumbnail pro YouTube';
+        }
+      }
+    }
+
+    /* ========================================================
+       5. RADAR DE IDEIAS VIRAIS DE "WHAT-IF" (10 IDEIAS + ROTEIRO 1 CLIQUE)
+       ======================================================== */
+    let radarIdeiasCache = [];
+
+    function obterChaveGeminiAtivaRadar() {
+      return (
+        (typeof serverEnvConfig !== 'undefined' && serverEnvConfig.apiKey) ||
+        document.getElementById('geminiResolveApiKeyInput')?.value ||
+        document.getElementById('geminiApiKeyInput')?.value ||
+        localStorage.getItem('matawas_gemini_api_key') ||
+        localStorage.getItem('gemini_api_key') ||
+        ''
+      ).trim();
+    }
+
+    async function chamarGeminiTextoRadar(promptText) {
+      const activeKey = obterChaveGeminiAtivaRadar();
+      if (!activeKey) {
+        throw new Error('Configure sua chave da API do Gemini (em "O Gemini Resolve" ou .env) para usar o Radar de Ideias!');
+      }
+      const cfgModel = (typeof serverEnvConfig !== 'undefined' && serverEnvConfig.llmModel) || 'gemini-2.5-flash';
+      const modelos = [cfgModel, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter((v, i, a) => v && a.indexOf(v) === i);
+      let ultimoErro = '';
+
+      for (const modelo of modelos) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${activeKey}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: promptText }] }]
+            })
+          });
+          const data = await resp.json();
+          const out = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (out) return out;
+          ultimoErro = data.error?.message || `HTTP ${resp.status}`;
+        } catch (e) {
+          ultimoErro = e.message || String(e);
+        }
+      }
+      throw new Error(ultimoErro || 'O Gemini não retornou resposta.');
+    }
+
+    function abrirModalRadarIdeias() {
+      const modal = document.getElementById('modalRadarIdeias');
+      if (!modal) return;
+      if (radarIdeiasCache.length === 0) {
+        try {
+          const salvo = localStorage.getItem('matawas_radar_ideias_v1');
+          if (salvo) {
+            const parsed = JSON.parse(salvo);
+            if (Array.isArray(parsed)) radarIdeiasCache = parsed;
+          }
+        } catch (e) { }
+      }
+      renderizarRadarIdeias();
+      modal.style.display = 'flex';
+    }
+
+    function fecharModalRadarIdeias() {
+      const modal = document.getElementById('modalRadarIdeias');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function renderizarRadarIdeias() {
+      const lista = document.getElementById('radarIdeiasLista');
+      if (!lista) return;
+      if (!radarIdeiasCache || radarIdeiasCache.length === 0) {
+        lista.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px 14px; background:#0c0e12; border:1px dashed #2e3646; border-radius:10px; color:#64748b; font-size:13px;">
+          Clique em <strong>"🧠 Gerar 10 Ideias Virais com Gemini"</strong> acima para descobrir os próximos títulos explosivos do seu canal!
+        </div>`;
+        return;
+      }
+
+      lista.innerHTML = radarIdeiasCache.map((ideia, idx) => {
+        const hooks = Array.isArray(ideia.thumbHooks) ? ideia.thumbHooks : ['WHAT IF?!', 'SHOCKING TWIST!', 'ULTIMATE FORM!'];
+        const score = ideia.scoreCtr || 92;
+        const safeTitle = String(ideia.titulo || '').replace(/</g, '&lt;');
+        const safeSinopse = String(ideia.sinopse || '').replace(/</g, '&lt;');
+        const safeGatilho = String(ideia.gatilho || 'VIRAL').replace(/</g, '&lt;');
+        const titleForCopy = String(ideia.titulo || '').replace(/'/g, "\\'");
+
+        return `
+          <div style="background:#0c0e12; border:1px solid #282f3a; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="background:rgba(245,158,11,0.18); border:1px solid #f59e0b; color:#fbbf24; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px;">
+                #${idx + 1} • ${safeGatilho}
+              </span>
+              <span style="background:rgba(46,213,115,0.15); border:1px solid #2ed573; color:#4ade80; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:10px;">
+                🔥 ${score}/100 CTR
+              </span>
+            </div>
+
+            <div style="font-size:13.5px; font-weight:800; color:#fff; line-height:1.35;">${safeTitle}</div>
+            <div style="font-size:11.5px; color:#94a3b8; line-height:1.45;">${safeSinopse}</div>
+
+            <!-- Prévia dos 3 Ganchos da Thumbnail Goku Show -->
+            <div style="background:#141821; border:1px solid #232936; border-radius:7px; padding:6px;">
+              <div style="font-size:10px; color:#fbbf24; font-weight:700; margin-bottom:4px;">🖼️ Ganchos da Thumbnail (3 Quadros):</div>
+              <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:4px; text-align:center;">
+                ${[0, 1, 2].map(q => `
+                  <div style="background:#000; border:1px solid #334155; border-radius:4px; padding:4px 3px; font-size:9.5px; font-weight:900; color:#fff; text-transform:uppercase; line-height:1.2;">
+                    ${String(hooks[q] || '').replace(/</g, '&lt;')}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="display:flex; gap:6px; margin-top:auto; padding-top:4px;">
+              <button type="button" id="btnRadarGerarRoteiro_${idx}" onclick="gerarRoteiroCompletoDaIdeia(${idx})"
+                style="flex:1; background:linear-gradient(135deg, #2563eb, #7c3aed); border:none; color:#fff; font-size:11.5px; font-weight:800; padding:8px 10px; border-radius:7px; cursor:pointer;">
+                ✨ Gerar Roteiro Completo (1 Clique)
+              </button>
+              <button type="button" onclick="copiarTexto('${titleForCopy}', 'Título viral copiado!')"
+                style="background:#1e293b; border:1px solid #334155; color:#cbd5e1; font-size:11px; font-weight:700; padding:8px 10px; border-radius:7px; cursor:pointer;" title="Copiar Título">
+                📋
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function gerarIdeiasViraisGemini() {
+      const btn = document.getElementById('btnGerarRadarIdeias');
+      const statusEl = document.getElementById('radarStatusText');
+      const tema = (document.getElementById('radarTemaInput')?.value || '').trim();
+      const estilo = document.getElementById('radarEstiloSelect')?.value || 'mix';
+      const idioma = document.getElementById('radarIdiomaSelect')?.value || 'en';
+
+      const mapaEstilos = {
+        mix: 'Mix of top-performing viral Dragon Ball What-If hooks (Goku Show & Alternative Dragon Balls style)',
+        traicao: 'Emotional betrayal, revenge, shocking family twist, or forgotten hero returning stronger',
+        origem: 'Alternate childhood/origin (sent to another planet, raised by a villain or god, different first son/brother)',
+        poder: 'Forbidden power, locked in Hyperbolic Time Chamber, secret Saiyan form, or God of Destruction training',
+        vilao: 'Villain turning hero or unlikely alliance (Raditz, Frieza, Cell, Broly, Goku Black, Zamasu)'
+      };
+      const mapaIdiomas = {
+        en: 'English',
+        pt: 'Brazilian Portuguese',
+        es: 'Spanish'
+      };
+
+      const prompt = `You are a YouTube viral strategist specializing in Dragon Ball "What-If" storytelling channels (like Goku Show & Alternative Dragon Balls).
+Generate 10 FRESH, HIGH-CTR, original Dragon Ball What-If video ideas in ${mapaIdiomas[idioma] || 'English'}.
+Style focus: ${mapaEstilos[estilo] || mapaEstilos.mix}.
+${tema ? `Must prominently feature or center around: ${tema}.` : 'Use iconic Dragon Ball characters (Goku, Vegeta, Bardock, Gohan, Goten, Raditz, Broly, Trunks, Frieza, Beerus, etc.).'}
+
+Return ONLY a valid JSON array (no markdown fences, no commentary) with exactly 10 objects, each having:
+- "titulo": punchy YouTube title (max 78 chars, starts with "What If..." in EN / "E Se..." in PT / "¿Qué Pasaría Si..." in ES)
+- "scoreCtr": integer between 88 and 99
+- "gatilho": short 1-2 word viral badge in UPPERCASE (e.g. "BETRAYAL", "ORIGIN TWIST", "NEW FORM", "FATHER & SON", "VILLAIN ARC")
+- "sinopse": 2 exciting sentences summarizing the twist and climax
+- "thumbHooks": array of 3 VERY SHORT (2-4 words each) UPPERCASE punchy texts for the 3 Goku Show thumbnail panels (Panel 1: setup, Panel 2: shocking twist, Panel 3: epic climax).`;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ Gerando 10 Ideias Virais com Gemini...';
+      }
+      if (statusEl) statusEl.innerText = 'Analisando ganchos de alto CTR...';
+
+      try {
+        const raw = await chamarGeminiTextoRadar(prompt);
+        const matchArr = raw.match(/\[[\s\S]*\]/);
+        if (!matchArr) throw new Error('Resposta da IA não veio em formato JSON válido.');
+        const ideias = JSON.parse(matchArr[0]);
+        if (!Array.isArray(ideias) || ideias.length === 0) throw new Error('Nenhuma ideia retornada.');
+
+        radarIdeiasCache = ideias.slice(0, 10);
+        try { localStorage.setItem('matawas_radar_ideias_v1', JSON.stringify(radarIdeiasCache)); } catch (e) { }
+        renderizarRadarIdeias();
+        if (statusEl) statusEl.innerText = `✅ ${radarIdeiasCache.length} ideias virais prontas!`;
+        mostrarToast('🔥 10 ideias virais de What-If geradas! Clique em qualquer uma para criar o roteiro.');
+      } catch (err) {
+        console.error('Erro Radar de Ideias:', err);
+        if (statusEl) statusEl.innerText = `❌ ${err.message || err}`;
+        mostrarToast(err.message || 'Erro ao gerar ideias virais.', true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '🧠 Gerar 10 Ideias Virais com Gemini';
+        }
+      }
+    }
+
+    async function gerarRoteiroCompletoDaIdeia(idx) {
+      const ideia = radarIdeiasCache[idx];
+      if (!ideia) return;
+
+      const btn = document.getElementById(`btnRadarGerarRoteiro_${idx}`);
+      const statusEl = document.getElementById('radarStatusText');
+      const numCenas = parseInt(document.getElementById('radarCenasCountSelect')?.value || '30', 10);
+      const idioma = document.getElementById('radarIdiomaSelect')?.value || 'en';
+      const nomeIdioma = idioma === 'pt' ? 'Brazilian Portuguese' : (idioma === 'es' ? 'Spanish' : 'English');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = `⏳ Escrevendo ${numCenas} cenas...`;
+      }
+      if (statusEl) statusEl.innerText = `⏳ Gemini escrevendo roteiro completo de ${numCenas} cenas para "${ideia.titulo}"...`;
+
+      const promptRoteiro = `You are a master Dragon Ball What-If scriptwriter for the viral YouTube channel style "Goku Show" / "Alternative Dragon Balls".
+Write a complete, emotionally gripping, fast-paced ${numCenas}-scene story based on this viral idea:
+TITLE: ${ideia.titulo}
+SYNOPSIS: ${ideia.sinopse}
+THUMBNAIL ARC: ${(ideia.thumbHooks || []).join(' -> ')}
+
+RULES:
+1. Write EXACTLY ${numCenas} scenes (Cena 1 to Cena ${numCenas}).
+2. Every "Legenda:" MUST be written in ${nomeIdioma}, concise (1 to 2 punchy sentences, max 24 words, easy to read in 5 seconds on a card), building nonstop tension toward an epic climax and cliffhanger/ending.
+3. Every "Prompt:" MUST be written in rich descriptive ENGLISH for modern high-detail anime illustration (modern Toei Animation / Dragon Ball Super Broly movie style, sharp lineart, dramatic cinematic lighting, dynamic camera angle, NO text or speech bubbles in the image).
+4. STRICT OUTPUT FORMAT (no markdown, no intro, no outro):
+
+Título: ${ideia.titulo}
+
+Cena 1
+Legenda: [Caption in ${nomeIdioma}]
+Prompt: [Detailed modern anime image prompt in English]
+
+Cena 2
+Legenda: [Caption in ${nomeIdioma}]
+Prompt: [Detailed modern anime image prompt in English]`;
+
+      try {
+        const roteiroGerado = await chamarGeminiTextoRadar(promptRoteiro);
+
+        // Aplica automaticamente título e os 3 ganchos da Thumbnail Goku Show!
+        if (ideia.titulo && typeof definirTituloHistoriaGlobal === 'function') {
+          definirTituloHistoriaGlobal(ideia.titulo);
+        }
+        if (Array.isArray(ideia.thumbHooks) && typeof thumbState !== 'undefined' && Array.isArray(thumbState.panels)) {
+          for (let i = 0; i < 3; i++) {
+            const hk = (ideia.thumbHooks[i] || '').toUpperCase().trim();
+            if (hk) {
+              thumbState.panels[i].hook = hk;
+              const inp = document.getElementById(`thumbHookText${i}`);
+              if (inp) inp.value = hk;
+            }
+          }
+        }
+
+        // Envia direto para o modal "O Gemini Resolve" pronto para gerar todos os cards e imagens!
+        fecharModalRadarIdeias();
+        abrirModalGeminiResolve();
+        const ta = document.getElementById('geminiResolveTextarea');
+        if (ta) {
+          ta.value = roteiroGerado;
+          atualizarPreviewParserGeminiResolve();
+        }
+        mostrarToast(`🚀 Roteiro de ${numCenas} cenas gerado e carregado no Gemini Resolve! Clique em Iniciar para criar os cards e imagens!`);
+      } catch (err) {
+        console.error('Erro ao gerar roteiro da ideia:', err);
+        if (statusEl) statusEl.innerText = `❌ ${err.message || err}`;
+        mostrarToast(err.message || 'Erro ao gerar roteiro completo.', true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '✨ Gerar Roteiro Completo (1 Clique)';
         }
       }
     }
