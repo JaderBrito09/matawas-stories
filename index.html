@@ -6455,7 +6455,10 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       bufferTrilhaCache = {};
 
       try {
-        const resp = await fetch(trackFile);
+        const fetchCtrl = new AbortController();
+        const fetchTimer = setTimeout(() => fetchCtrl.abort(), 15000);
+        const resp = await fetch(trackFile, { signal: fetchCtrl.signal });
+        clearTimeout(fetchTimer);
         if (!resp.ok) throw new Error(`Falha ao baixar ${trackFile}`);
         let arrayBuf = await resp.arrayBuffer();
 
@@ -6467,12 +6470,27 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
           }
         }
 
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-        if (audioCtx.state === 'suspended') {
-          try { await audioCtx.resume(); } catch (e) { }
+        // Usa OfflineAudioContext (NUNCA exige gesto do usuário nem trava em audioCtx.resume() no iOS Safari, e garante 44100 Hz exatos!)
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const decodeCtx = OfflineCtx
+          ? new OfflineCtx(2, 44100, 44100)
+          : new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+
+        const decoded = await Promise.race([
+          new Promise((resolve, reject) => {
+            try {
+              const p = decodeCtx.decodeAudioData(arrayBuf, resolve, reject);
+              if (p && typeof p.then === 'function') p.then(resolve, reject);
+            } catch (e) {
+              reject(e);
+            }
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT_DECODE_AUDIO')), 15000))
+        ]);
+
+        if (typeof decodeCtx.close === 'function') {
+          decodeCtx.close().catch(() => { });
         }
-        const decoded = await audioCtx.decodeAudioData(arrayBuf);
-        audioCtx.close().catch(() => { });
         if (!skipCache && maxDurationSec === 0) {
           bufferTrilhaCache[trackFile] = decoded;
         }
@@ -6502,8 +6520,8 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
     }
 
     // Codifica o áudio em streaming com loop matemático e fade-out em tempo real (Zero uso extra de RAM)
-    async function codificarAudioStreamingParaMuxer(dadosBase, duracaoTotalSegundos, audioEncoder) {
-      if (!dadosBase || !audioEncoder) return;
+    async function codificarAudioStreamingParaMuxer(dadosBase, duracaoTotalSegundos, audioEncoder, onProgress = null) {
+      if (!dadosBase || !audioEncoder || audioEncoder.state !== 'configured') return;
 
       const { ch0, ch1, baseLength, sampleRate } = dadosBase;
       const totalTargetFrames = Math.ceil(duracaoTotalSegundos * sampleRate);
@@ -6516,13 +6534,16 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       let chunkCount = 0;
 
       while (frameOffset < totalTargetFrames) {
-        if (gravacaoCancelada) break;
+        if (gravacaoCancelada || audioEncoder.state !== 'configured') break;
 
-        // Backpressure no codificador de áudio para não estourar memória
-        while (audioEncoder.encodeQueueSize >= 8) {
-          if (gravacaoCancelada || audioEncoder.state === 'closed') break;
-          await new Promise(r => setTimeout(r, 4));
+        // Backpressure com limite máximo de espera (nunca trava indefinidamente no celular)
+        let waitMs = 0;
+        while (audioEncoder.encodeQueueSize >= 8 && waitMs < 2500) {
+          if (gravacaoCancelada || audioEncoder.state !== 'configured') break;
+          await new Promise(r => setTimeout(r, 8));
+          waitMs += 8;
         }
+        if (gravacaoCancelada || audioEncoder.state !== 'configured') break;
 
         const framesInChunk = Math.min(chunkSize, totalTargetFrames - frameOffset);
         const bufTarget = framesInChunk === chunkSize ? planarData : new Float32Array(framesInChunk * 2);
@@ -6539,29 +6560,38 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         }
 
         const timestampMicros = Math.round((frameOffset / sampleRate) * 1_000_000);
-        const audioData = new AudioData({
-          format: 'f32-planar',
-          sampleRate: sampleRate,
-          numberOfFrames: framesInChunk,
-          numberOfChannels: 2,
-          timestamp: timestampMicros,
-          data: bufTarget
-        });
-
-        audioEncoder.encode(audioData);
-        audioData.close();
+        try {
+          const audioData = new AudioData({
+            format: 'f32-planar',
+            sampleRate: sampleRate,
+            numberOfFrames: framesInChunk,
+            numberOfChannels: 2,
+            timestamp: timestampMicros,
+            data: bufTarget
+          });
+          audioEncoder.encode(audioData);
+          audioData.close();
+        } catch (encErr) {
+          console.warn("Aviso ao codificar bloco de áudio:", encErr);
+          break;
+        }
 
         frameOffset += framesInChunk;
         chunkCount++;
-        if (chunkCount % 12 === 0) {
+        if (chunkCount % 16 === 0) {
+          if (typeof onProgress === 'function') {
+            onProgress(Math.min(100, Math.round((frameOffset / totalTargetFrames) * 100)));
+          }
           await new Promise(r => setTimeout(r, 0));
         }
       }
 
-      await Promise.race([
-        audioEncoder.flush().catch(() => { }),
-        new Promise(r => setTimeout(r, 3000))
-      ]);
+      if (audioEncoder.state === 'configured') {
+        await Promise.race([
+          audioEncoder.flush().catch(() => { }),
+          new Promise(r => setTimeout(r, 3000))
+        ]);
+      }
     }
 
     async function iniciarGravacaoVideo() {
@@ -7174,9 +7204,12 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
                   });
                 }
                 if (dadosBaseAudio) {
-                  statusText.innerText = "3/3: Sincronizando trilha sonora AAC em streaming...";
-                  progressFill.style.width = "95%";
-                  await codificarAudioStreamingParaMuxer(dadosBaseAudio, duracaoTotal, audioEncoder);
+                  statusText.innerText = "3/3: Sincronizando trilha sonora AAC em streaming (0%)...";
+                  progressFill.style.width = "93%";
+                  await codificarAudioStreamingParaMuxer(dadosBaseAudio, duracaoTotal, audioEncoder, (pctAudio) => {
+                    statusText.innerText = `3/3: Sincronizando trilha sonora AAC (${pctAudio}%)...`;
+                    progressFill.style.width = `${Math.min(96, 93 + Math.round(pctAudio * 0.03))}%`;
+                  });
                 } else {
                   // Envia 1 frame silencioso se o download da trilha falhar, mantendo o container MP4 100% válido
                   try {
