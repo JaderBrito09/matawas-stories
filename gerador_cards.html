@@ -815,6 +815,11 @@
         </svg>
         Exportar Vídeo (1080p)
       </button>
+      <button class="btn-secondary" onclick="abrirModalMeusProjetos()"
+        title="Abra, salve e alterne entre várias histórias salvas localmente no navegador (IndexedDB)"
+        style="border-color: #fbbf24; color: #fbbf24; font-weight: 700;">
+        📁 Meus Projetos
+      </button>
       <button class="btn-secondary" onclick="abrirModalNovoProjeto()"
         title="Inicia um novo projeto limpo sem precisar excluir card por card"
         style="border-color: rgba(255, 71, 87, 0.4); color: #ff6b81;">
@@ -985,10 +990,26 @@
           </select>
         </div>
 
-        <div class="video-config-row">
-          <label>Música de Fundo (Sem Copyright):</label>
+        <div class="video-config-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="margin:0;">Música de Fundo (Sem Copyright):</label>
+            <button type="button" onclick="abrirModalUploadTrilha()"
+              style="background:rgba(46, 213, 115, 0.14); border:1px solid #2ed573; color:#4ade80; font-size:11px; font-weight:800; padding:4px 10px; border-radius:6px; cursor:pointer;">
+              ➕ Enviar Nova Música (.mp3)
+            </button>
+          </div>
+          <div id="trilhaClimaPills" style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" onclick="filtrarTrilhasPorClima('todos', this)" data-clima="todos"
+              style="background:#2ed573; color:#0b0e14; border:1px solid #2ed573; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:14px; cursor:pointer;">🎵 Todas</button>
+            <button type="button" onclick="filtrarTrilhasPorClima('epico', this)" data-clima="epico"
+              style="background:#151922; color:#cbd5e1; border:1px solid #2e3646; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:14px; cursor:pointer;">🔥 Épico / Batalha</button>
+            <button type="button" onclick="filtrarTrilhasPorClima('misterioso', this)" data-clima="misterioso"
+              style="background:#151922; color:#cbd5e1; border:1px solid #2e3646; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:14px; cursor:pointer;">🌌 Misterioso / What-If</button>
+            <button type="button" onclick="filtrarTrilhasPorClima('emocionante', this)" data-clima="emocionante"
+              style="background:#151922; color:#cbd5e1; border:1px solid #2e3646; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:14px; cursor:pointer;">💔 Emocionante / Triste</button>
+          </div>
           <select id="videoAudioTrackSelect" onchange="sincronizarSelectTrilhaModal(this.value)"
-            style="background:#111317; border:1px solid #333a47; color:#2ed573; padding:6px 10px; border-radius:6px; font-weight:700; font-family:inherit;">
+            style="width:100%; background:#111317; border:1px solid #333a47; color:#2ed573; padding:7px 10px; border-radius:6px; font-weight:700; font-family:inherit;">
             <option value="trilha_oficial.mp3" selected>🎵 Trilha Oficial (Deep Flute + Rising Soul)</option>
             <option value="none">🔇 Sem Música (Vídeo Mudo)</option>
           </select>
@@ -1031,6 +1052,14 @@
             <option value="24" selected>24 FPS (Estilo Cinema/Anime - 20% Mais Rápido)</option>
             <option value="30">30 FPS (Padrão YouTube 30 FPS)</option>
           </select>
+        </div>
+
+        <div class="video-config-row" id="rowModoTurboServidor" style="display:none; background:rgba(168, 85, 247, 0.12); border:1px solid rgba(168, 85, 247, 0.45); border-radius:8px; padding:9px 12px; margin:8px 0;">
+          <label style="color:#e9d5ff; font-weight:800; font-size:12.5px;">⚡ Modo Turbo Mac (FFmpeg GPU VideoToolbox):</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="enableTurboServerRender" style="width:22px; height:22px; accent-color:#a855f7; cursor:pointer;">
+            <span id="turboEncoderBadge" style="font-size:11.5px; color:#d8b4fe; font-weight:700;">Renderiza no servidor em segundos (Zero RAM do navegador)</span>
+          </div>
         </div>
 
         <div class="video-config-row">
@@ -1114,6 +1143,13 @@
           <span style="font-size:16px;">💾</span>
           <span id="btnBaixarArquivoTexto">Baixar Apenas o Vídeo MP4</span>
         </a>
+
+        <!-- Botão Extra: Subir Direto pro YouTube (Rascunho / Não Listado / Agendado) -->
+        <button id="btnSubirYoutubeDireto" type="button" onclick="abrirModalYoutubeUpload()"
+          style="width:100%; padding:13px 16px; font-size:14px; font-weight:800; background:linear-gradient(135deg, #dc2626, #b91c1c); color:#ffffff; border:1px solid rgba(255,255,255,0.2); border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 16px rgba(220, 38, 38, 0.4); margin-bottom:10px;">
+          <span style="font-size:18px;">🚀</span>
+          <span>SUBIR DIRETO PRO YOUTUBE (RASCUNHO / AGENDADO)</span>
+        </button>
 
         <!-- Botão Extra: Otimizar para YouTube / Celular via FFmpeg -->
         <button id="btnOtimizarFfmpeg" type="button" onclick="otimizarVideoComFFmpeg()"
@@ -6443,6 +6479,8 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
       const btnPreviewMob = document.getElementById('btnCarregarPreviewMobile');
       if (btnPreviewMob) btnPreviewMob.style.display = 'none';
       document.getElementById('videoModal').style.display = 'flex';
+      if (typeof prepararOpcaoModoTurboModal === 'function') prepararOpcaoModoTurboModal();
+      if (typeof carregarBancoTrilhasServidor === 'function') carregarBancoTrilhasServidor();
     }
 
     function fecharModalExportarVideo() {
@@ -7202,10 +7240,30 @@ dragon ball, goku show, dragon ball what if, what if dragon ball, alternative dr
         let extensao = 'mp4';
         let mimeType = 'video/mp4';
 
-        // 3. TENTATIVA COM WEBCODECS + MP4-MUXER (Web Worker no Desktop ou Streaming em Blocos no Celular)
+        // 2.5. MODO TURBO SERVIDOR (FFMPEG GPU VIDEOTOOLBOX NO MAC)
         let usouWebCodecs = false;
         let usarAudioNoMuxer = false;
-        const suportaWebCodecs = typeof window.VideoEncoder === 'function' && typeof window.Mp4Muxer !== 'undefined';
+        const usarModoTurbo = !isMobileDevice && servidorFfmpegAtivo && document.getElementById('enableTurboServerRender')?.checked === true;
+        if (usarModoTurbo && typeof renderizarViaModoTurboServidor === 'function') {
+          try {
+            const turboBlob = await renderizarViaModoTurboServidor(cardsParaVideo, {
+              targetW, targetH, fps, durPorCard, isShorts, enableIntro, endScreenDur, trilha: trackEscolhida
+            }, statusText, progressFill);
+            if (turboBlob && turboBlob.size > 1000) {
+              videoBlob = turboBlob;
+              extensao = 'mp4';
+              mimeType = 'video/mp4';
+              usouWebCodecs = true;
+              usarAudioNoMuxer = true;
+            }
+          } catch (turboErr) {
+            console.warn('Modo Turbo FFmpeg falhou, alternando para WebCodecs:', turboErr);
+            mostrarToast('⚠️ Modo Turbo indisponível, continuando no navegador...', false);
+          }
+        }
+
+        // 3. TENTATIVA COM WEBCODECS + MP4-MUXER (Web Worker no Desktop ou Streaming em Blocos no Celular)
+        const suportaWebCodecs = !usouWebCodecs && typeof window.VideoEncoder === 'function' && typeof window.Mp4Muxer !== 'undefined';
 
         if (suportaWebCodecs) {
           try {
@@ -9488,6 +9546,787 @@ Retorne ESTRITAMENTE um objeto JSON válido neste formato:
       </button>
     </div>
   </div>
+
+  <!-- MODAL: GALERIA LOCAL DE PROJETOS (📁 MEUS PROJETOS - INDEXEDDB) -->
+  <div class="modal-overlay" id="modalMeusProjetos" style="display:none;">
+    <div class="modal-box" style="max-width:780px; width:94%; max-height:88vh; overflow-y:auto; text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0; font-size:20px; color:#fbbf24; display:flex; align-items:center; gap:8px;">
+          <span>📁</span> Meus Projetos (Galeria Local)
+        </h3>
+        <button type="button" onclick="fecharModalMeusProjetos()" style="background:transparent; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
+      </div>
+      <p style="font-size:12.5px; color:#94a3b8; margin:0 0 14px 0;">
+        Salve e alterne entre várias histórias em andamento direto no navegador (IndexedDB), sem precisar ficar exportando e importando arquivos <code>.matawa</code> toda vez!
+      </p>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" onclick="salvarHistoriaNaGaleriaLocal()"
+          style="flex:1; min-width:220px; background:linear-gradient(135deg, #f59e0b, #d97706); border:none; color:#0b0e14; font-weight:800; font-size:13px; padding:10px 16px; border-radius:8px; cursor:pointer;">
+          💾 Salvar História Atual na Galeria
+        </button>
+        <button type="button" onclick="fecharModalMeusProjetos(); abrirModalNovoProjeto();"
+          style="background:#1e293b; border:1px solid #334155; color:#e2e8f0; font-weight:700; font-size:12.5px; padding:10px 14px; border-radius:8px; cursor:pointer;">
+          ✨ Nova História em Branco
+        </button>
+      </div>
+
+      <div id="meusProjetosGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ENVIAR NOVA TRILHA SONORA POR CLIMA -->
+  <div class="modal-overlay" id="modalUploadTrilha" style="display:none;">
+    <div class="modal-box" style="max-width:460px; width:92%; text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:18px; color:#2ed573;">🎵 Adicionar Nova Música</h3>
+        <button type="button" onclick="fecharModalUploadTrilha()" style="background:transparent; border:none; color:#94a3b8; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      <p style="font-size:12px; color:#94a3b8; margin:0 0 12px 0;">
+        Envie um arquivo <strong>.mp3, .wav ou .m4a</strong> sem copyright. No servidor local ela fica salva na pasta <code>trilhas/</code> para sempre!
+      </p>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11.5px; color:#cbd5e1; font-weight:700; display:block; margin-bottom:4px;">Nome da Trilha:</label>
+        <input type="text" id="uploadTrilhaNomeInput" placeholder="Ex: Batalha Final Super Saiyan"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; padding:8px 10px; font-size:12.5px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11.5px; color:#cbd5e1; font-weight:700; display:block; margin-bottom:4px;">Clima / Estilo:</label>
+        <select id="uploadTrilhaClimaSelect"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#2ed573; border-radius:6px; padding:8px 10px; font-size:12.5px; font-weight:700;">
+          <option value="epico">🔥 Épico / Batalha</option>
+          <option value="misterioso">🌌 Misterioso / What-If</option>
+          <option value="emocionante">💔 Emocionante / Triste</option>
+        </select>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:11.5px; color:#cbd5e1; font-weight:700; display:block; margin-bottom:4px;">Arquivo de Áudio:</label>
+        <input type="file" id="uploadTrilhaFileInput" accept="audio/*,.mp3,.wav,.m4a,.aac"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#e2e8f0; border-radius:6px; padding:8px; font-size:12px;">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" style="padding:8px 14px;" onclick="fecharModalUploadTrilha()">Cancelar</button>
+        <button type="button" id="btnSalvarNovaTrilha" onclick="enviarNovaTrilhaSonora()"
+          style="background:linear-gradient(135deg, #2ed573, #059669); border:none; color:#fff; font-weight:800; font-size:12.5px; padding:8px 16px; border-radius:8px; cursor:pointer;">
+          💾 Salvar e Selecionar Música
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UPLOAD DIRETO PARA O YOUTUBE (RASCUNHO / NÃO LISTADO / AGENDADO) -->
+  <div class="modal-overlay" id="modalYoutubeUpload" style="display:none;">
+    <div class="modal-box" style="max-width:640px; width:94%; max-height:90vh; overflow-y:auto; text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:19px; color:#ef4444; display:flex; align-items:center; gap:8px;">
+          <span>🚀</span> Upload Direto para o YouTube (API Oficial)
+        </h3>
+        <button type="button" onclick="fecharModalYoutubeUpload()" style="background:transparent; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- Status da Conexão YouTube -->
+      <div id="ytUploadAuthBox" style="background:#11141b; border:1px solid #2e3646; border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div id="ytUploadStatusText" style="font-size:12.5px; color:#cbd5e1;">⏳ Verificando conexão com YouTube Data API no servidor local...</div>
+        <div id="ytUploadAuthActions" style="display:none; margin-top:10px; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="conectarContaYoutubeOAuth()"
+            style="background:linear-gradient(135deg, #ef4444, #dc2626); border:none; color:#fff; font-weight:800; font-size:12px; padding:7px 14px; border-radius:6px; cursor:pointer;">
+            🔐 Conectar Conta Google / YouTube
+          </button>
+          <button type="button" onclick="atualizarStatusYoutubeApi()"
+            style="background:#1e293b; border:1px solid #334155; color:#cbd5e1; font-weight:700; font-size:12px; padding:7px 12px; border-radius:6px; cursor:pointer;">
+            🔄 Atualizar Status
+          </button>
+        </div>
+        <div id="ytUploadSecretHelp" style="display:none; margin-top:8px; font-size:11.5px; color:#fbbf24; line-height:1.45;">
+          <strong>Para ativar 1 única vez no seu Mac:</strong><br>
+          1. No Google Cloud Console, ative a <strong>YouTube Data API v3</strong> e crie um ID de cliente OAuth (<em>App para computador</em>).<br>
+          2. Baixe o JSON e salve na pasta do projeto como <code>client_secret.json</code>.<br>
+          3. Clique em <strong>🔄 Atualizar Status</strong> e depois em <strong>🔐 Conectar Conta</strong>.
+        </div>
+      </div>
+
+      <!-- Formulário de Publicação -->
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11.5px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Título do Vídeo (máx. 100 caracteres):</label>
+        <input type="text" id="ytUploadTitleInput" maxlength="100"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#fff; border-radius:6px; padding:8px 10px; font-size:13px; font-weight:700;">
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11.5px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Descrição + Capítulos Automáticos:</label>
+        <textarea id="ytUploadDescInput" rows="5"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#e2e8f0; border-radius:6px; padding:8px 10px; font-size:12px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11.5px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Tags (separadas por vírgula):</label>
+        <input type="text" id="ytUploadTagsInput"
+          style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#cbd5e1; border-radius:6px; padding:7px 10px; font-size:12px;">
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:11.5px; color:#94a3b8; font-weight:700; display:block; margin-bottom:4px;">Visibilidade / Modo:</label>
+          <select id="ytUploadPrivacySelect" onchange="document.getElementById('ytUploadScheduleWrap').style.display = this.value === 'schedule' ? 'block' : 'none';"
+            style="width:100%; background:#0c0e12; border:1px solid #2e3646; color:#4ade80; border-radius:6px; padding:8px; font-size:12.5px; font-weight:700;">
+            <option value="unlisted" selected>🔗 Não Listado (Rascunho Seguro)</option>
+            <option value="private">🔒 Privado</option>
+            <option value="schedule">📅 Agendar Publicação</option>
+            <option value="public">🌍 Público Imediato</option>
+          </select>
+        </div>
+        <div id="ytUploadScheduleWrap" style="display:none;">
+          <label style="font-size:11.5px; color:#fbbf24; font-weight:700; display:block; margin-bottom:4px;">Data e Hora da Publicação:</label>
+          <input type="datetime-local" id="ytUploadPublishAtInput"
+            style="width:100%; background:#0c0e12; border:1px solid #f59e0b; color:#fff; border-radius:6px; padding:7px; font-size:12px;">
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; background:#0c0e12; border:1px solid #232936; border-radius:8px; padding:10px; margin-bottom:14px;">
+        <img id="ytUploadThumbPreview" src="" alt="Thumbnail" style="width:128px; height:72px; object-fit:cover; border-radius:6px; background:#151922; border:1px solid #334155;">
+        <div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">
+          <label style="display:flex; align-items:center; gap:6px; font-weight:700; color:#fbbf24; cursor:pointer;">
+            <input type="checkbox" id="ytUploadIncludeThumb" checked style="width:16px; height:16px; accent-color:#f59e0b;">
+            Enviar Thumbnail Goku Show (1280x720) junto automaticamente
+          </label>
+          <div id="ytUploadVideoInfoText" style="color:#94a3b8; margin-top:4px;">Vídeo pronto para envio</div>
+        </div>
+      </div>
+
+      <div id="ytUploadResultBox" style="display:none; background:rgba(46, 213, 115, 0.12); border:1px solid #2ed573; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#4ade80;"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-secondary" style="padding:10px 16px;" onclick="fecharModalYoutubeUpload()">Fechar</button>
+        <button type="button" id="btnExecutarYoutubeUpload" onclick="enviarVideoDiretoParaYoutube()"
+          style="background:linear-gradient(135deg, #ef4444, #dc2626); border:none; color:#fff; font-weight:800; font-size:13px; padding:10px 20px; border-radius:8px; cursor:pointer;">
+          🚀 Enviar Vídeo + Thumbnail pro YouTube
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================
+       1. GALERIA LOCAL DE PROJETOS (📁 MEUS PROJETOS - INDEXEDDB)
+       ======================================================== */
+    const GALERIA_DB_NAME = 'MatawasProjetosGaleriaDB';
+    const GALERIA_STORE = 'projetos';
+
+    function abrirGaleriaDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(GALERIA_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(GALERIA_STORE)) {
+            db.createObjectStore(GALERIA_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function listarProjetosGaleriaDb() {
+      const db = await abrirGaleriaDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(GALERIA_STORE, 'readonly');
+        const req = tx.objectStore(GALERIA_STORE).getAll();
+        req.onsuccess = () => {
+          const lista = (req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          resolve(lista);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function abrirModalMeusProjetos() {
+      const modal = document.getElementById('modalMeusProjetos');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      await renderizarGridMeusProjetos();
+    }
+
+    function fecharModalMeusProjetos() {
+      const modal = document.getElementById('modalMeusProjetos');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function renderizarGridMeusProjetos() {
+      const grid = document.getElementById('meusProjetosGrid');
+      if (!grid) return;
+      try {
+        const lista = await listarProjetosGaleriaDb();
+        if (lista.length === 0) {
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:26px 12px; color:#64748b; background:#0c0e12; border:1px dashed #2e3646; border-radius:10px; font-size:13px;">
+            Nenhum projeto salvo na galeria ainda.<br>Clique em <strong>"💾 Salvar História Atual na Galeria"</strong> acima para guardar seu primeiro projeto!
+          </div>`;
+          return;
+        }
+        grid.innerHTML = lista.map(p => {
+          const dt = new Date(p.updatedAt || Date.now()).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          const safeTitle = (p.titulo || 'História Sem Título').replace(/</g, '&lt;');
+          return `
+            <div style="background:#0c0e12; border:1px solid #282f3a; border-radius:10px; overflow:hidden; display:flex; flex-direction:column;">
+              <div style="aspect-ratio:16/9; background:#151922; overflow:hidden; position:relative;">
+                ${p.coverImage ? `<img src="${p.coverImage}" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#475569; font-size:28px;">🎬</div>`}
+                <span style="position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,0.8); color:#fbbf24; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:4px;">${p.cardsCount || 0} cards</span>
+              </div>
+              <div style="padding:10px; flex:1; display:flex; flex-direction:column; gap:6px;">
+                <div style="font-size:12.5px; font-weight:800; color:#fff; line-height:1.3;">${safeTitle}</div>
+                <div style="font-size:10.5px; color:#64748b;">Atualizado: ${dt}</div>
+                <div style="display:flex; gap:5px; margin-top:auto; padding-top:4px;">
+                  <button type="button" onclick="abrirProjetoDaGaleriaLocal('${p.id}')" style="flex:1; background:#2563eb; border:none; color:#fff; font-size:11px; font-weight:800; padding:6px 8px; border-radius:6px; cursor:pointer;">📂 Abrir</button>
+                  <button type="button" onclick="duplicarProjetoDaGaleriaLocal('${p.id}')" title="Duplicar" style="background:#1e293b; border:1px solid #334155; color:#cbd5e1; font-size:11px; font-weight:700; padding:6px 8px; border-radius:6px; cursor:pointer;">📋</button>
+                  <button type="button" onclick="excluirProjetoDaGaleriaLocal('${p.id}')" title="Excluir" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:11px; font-weight:700; padding:6px 8px; border-radius:6px; cursor:pointer;">🗑️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        grid.innerHTML = `<div style="color:#f87171; font-size:12px;">Erro ao carregar galeria: ${err.message || err}</div>`;
+      }
+    }
+
+    async function salvarHistoriaNaGaleriaLocal() {
+      if (!cards || cards.length === 0) {
+        mostrarToast('Crie pelo menos 1 card antes de salvar na galeria.', true);
+        return;
+      }
+      const tituloAtual = obterTituloHistoria() || `História (${cards.length} cenas)`;
+      const cardsLimpos = cards.map(c => ({
+        id: c.id,
+        title: c.title,
+        text: c.text,
+        prompt: c.prompt || '',
+        image: c.image || null,
+        _isSubscribeCard: Boolean(c._isSubscribeCard)
+      }));
+      const primeiraComImg = cardsLimpos.find(c => c.image && !c._isSubscribeCard);
+      const idProjeto = 'proj_' + sanitizarNomeArquivo(tituloAtual, 'historia').toLowerCase().slice(0, 40) + '_' + Date.now().toString(36);
+
+      const registro = {
+        id: idProjeto,
+        titulo: tituloAtual,
+        cardsCount: cardsLimpos.length,
+        coverImage: primeiraComImg ? primeiraComImg.image : null,
+        cards: cardsLimpos,
+        updatedAt: Date.now()
+      };
+
+      try {
+        const db = await abrirGaleriaDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(GALERIA_STORE, 'readwrite');
+          tx.objectStore(GALERIA_STORE).put(registro);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        mostrarToast(`📁 "${tituloAtual}" salvo na galeria local!`);
+        await renderizarGridMeusProjetos();
+      } catch (err) {
+        mostrarToast('Erro ao salvar na galeria: ' + (err.message || err), true);
+      }
+    }
+
+    async function abrirProjetoDaGaleriaLocal(id) {
+      try {
+        const db = await abrirGaleriaDb();
+        const proj = await new Promise((resolve, reject) => {
+          const tx = db.transaction(GALERIA_STORE, 'readonly');
+          const req = tx.objectStore(GALERIA_STORE).get(id);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (!proj || !Array.isArray(proj.cards)) {
+          mostrarToast('Projeto não encontrado.', true);
+          return;
+        }
+        cards = proj.cards.map((c, idx) => ({ ...c, id: c.id || (idx + 1) }));
+        definirTituloHistoriaGlobal(proj.titulo || '');
+        if (typeof renderizarListaCards === 'function') renderizarListaCards();
+        if (typeof salvarEstadoIndexedDB === 'function') salvarEstadoIndexedDB();
+        fecharModalMeusProjetos();
+        mostrarToast(`📂 Projeto "${proj.titulo}" carregado (${cards.length} cards)!`);
+      } catch (err) {
+        mostrarToast('Erro ao abrir projeto.', true);
+      }
+    }
+
+    async function duplicarProjetoDaGaleriaLocal(id) {
+      try {
+        const db = await abrirGaleriaDb();
+        const proj = await new Promise((resolve, reject) => {
+          const tx = db.transaction(GALERIA_STORE, 'readonly');
+          const req = tx.objectStore(GALERIA_STORE).get(id);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (!proj) return;
+        const copia = {
+          ...proj,
+          id: 'proj_' + Date.now().toString(36),
+          titulo: `${proj.titulo || 'História'} (Cópia)`,
+          updatedAt: Date.now()
+        };
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(GALERIA_STORE, 'readwrite');
+          tx.objectStore(GALERIA_STORE).put(copia);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        mostrarToast('📋 Projeto duplicado na galeria!');
+        await renderizarGridMeusProjetos();
+      } catch (e) { }
+    }
+
+    async function excluirProjetoDaGaleriaLocal(id) {
+      if (!confirm('Excluir este projeto salvo da galeria local?')) return;
+      try {
+        const db = await abrirGaleriaDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(GALERIA_STORE, 'readwrite');
+          tx.objectStore(GALERIA_STORE).delete(id);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        mostrarToast('🗑️ Projeto removido da galeria.');
+        await renderizarGridMeusProjetos();
+      } catch (e) { }
+    }
+
+    /* ========================================================
+       2. BANCO DE TRILHAS POR CLIMA + UPLOAD DE NOVA MÚSICA
+       ======================================================== */
+    let bancoTrilhasCatalogo = [
+      { file: 'trilha_oficial.mp3', nome: 'Trilha Oficial (Deep Flute + Rising Soul)', clima: 'epico', padrao: true }
+    ];
+    let filtroClimaTrilhaAtivo = 'todos';
+
+    function rotuloClimaTrilha(clima) {
+      if (clima === 'misterioso') return '🌌';
+      if (clima === 'emocionante') return '💔';
+      return '🔥';
+    }
+
+    async function carregarBancoTrilhasServidor() {
+      if (!window.location.protocol.startsWith('http')) {
+        atualizarSelectsTrilhasPorClima();
+        return;
+      }
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1500);
+        const resp = await fetch('/api/trilhas', { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && Array.isArray(data.trilhas) && data.trilhas.length > 0) {
+            bancoTrilhasCatalogo = data.trilhas;
+          }
+        }
+      } catch (e) { }
+      atualizarSelectsTrilhasPorClima();
+    }
+
+    function filtrarTrilhasPorClima(clima, btnEl = null) {
+      filtroClimaTrilhaAtivo = clima || 'todos';
+      const pills = document.querySelectorAll('#trilhaClimaPills button');
+      pills.forEach(b => {
+        const ativo = b.dataset.clima === filtroClimaTrilhaAtivo;
+        b.style.background = ativo ? '#2ed573' : '#151922';
+        b.style.color = ativo ? '#0b0e14' : '#cbd5e1';
+        b.style.borderColor = ativo ? '#2ed573' : '#2e3646';
+        b.style.fontWeight = ativo ? '800' : '700';
+      });
+      atualizarSelectsTrilhasPorClima();
+    }
+
+    function atualizarSelectsTrilhasPorClima(valorPreferido = null) {
+      const selVideo = document.getElementById('videoAudioTrackSelect');
+      const selTroca = document.getElementById('trocaMusicaTrackSelect');
+      const filtradas = filtroClimaTrilhaAtivo === 'todos'
+        ? bancoTrilhasCatalogo
+        : bancoTrilhasCatalogo.filter(t => t.clima === filtroClimaTrilhaAtivo);
+      const listaFinal = filtradas.length > 0 ? filtradas : bancoTrilhasCatalogo;
+
+      if (selVideo) {
+        const prev = valorPreferido || selVideo.value || trilhaSonoraSelecionada;
+        selVideo.innerHTML = '';
+        listaFinal.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.file;
+          opt.text = `${rotuloClimaTrilha(t.clima)} ${t.nome}`;
+          selVideo.appendChild(opt);
+        });
+        const optNone = document.createElement('option');
+        optNone.value = 'none';
+        optNone.text = '🔇 Sem Música (Vídeo Mudo)';
+        selVideo.appendChild(optNone);
+        if ([...selVideo.options].some(o => o.value === prev)) {
+          selVideo.value = prev;
+        }
+      }
+
+      if (selTroca) {
+        const prevT = valorPreferido || selTroca.value;
+        selTroca.innerHTML = '';
+        bancoTrilhasCatalogo.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.file;
+          opt.text = `${rotuloClimaTrilha(t.clima)} ${t.nome}`;
+          selTroca.appendChild(opt);
+        });
+        if ([...selTroca.options].some(o => o.value === prevT)) {
+          selTroca.value = prevT;
+        }
+      }
+    }
+
+    function abrirModalUploadTrilha() {
+      const m = document.getElementById('modalUploadTrilha');
+      if (!m) return;
+      document.getElementById('uploadTrilhaNomeInput').value = '';
+      document.getElementById('uploadTrilhaFileInput').value = '';
+      m.style.display = 'flex';
+    }
+
+    function fecharModalUploadTrilha() {
+      const m = document.getElementById('modalUploadTrilha');
+      if (m) m.style.display = 'none';
+    }
+
+    async function enviarNovaTrilhaSonora() {
+      const fileInp = document.getElementById('uploadTrilhaFileInput');
+      const file = fileInp?.files?.[0];
+      if (!file) {
+        mostrarToast('Escolha um arquivo de áudio (.mp3, .wav ou .m4a).', true);
+        return;
+      }
+      const nome = (document.getElementById('uploadTrilhaNomeInput')?.value || file.name.replace(/\.[^.]+$/, '')).trim();
+      const clima = document.getElementById('uploadTrilhaClimaSelect')?.value || 'epico';
+      const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+      const btn = document.getElementById('btnSalvarNovaTrilha');
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ Salvando...'; }
+
+      try {
+        const servidorAtivo = await verificarServidorFfmpegDisponivel();
+        if (servidorAtivo) {
+          const resp = await fetch(`/api/trilhas/upload?nome=${encodeURIComponent(nome)}&clima=${encodeURIComponent(clima)}&ext=${encodeURIComponent(ext)}`, {
+            method: 'POST',
+            body: file
+          });
+          if (!resp.ok) throw new Error(await resp.text());
+          const data = await resp.json();
+          if (data && Array.isArray(data.trilhas)) {
+            bancoTrilhasCatalogo = data.trilhas;
+          }
+          const novoFile = data.trilha?.file || 'trilha_oficial.mp3';
+          filtroClimaTrilhaAtivo = 'todos';
+          atualizarSelectsTrilhasPorClima(novoFile);
+          trilhaSonoraSelecionada = novoFile;
+          mostrarToast(`🎵 Música "${nome}" salva na pasta trilhas/ e selecionada!`);
+        } else {
+          // Fallback para GitHub Pages (usa Blob URL temporária no navegador)
+          const blobUrl = URL.createObjectURL(file);
+          bancoTrilhasCatalogo.push({ file: blobUrl, nome: `${nome} (Sessão)`, clima, padrao: false });
+          filtroClimaTrilhaAtivo = 'todos';
+          atualizarSelectsTrilhasPorClima(blobUrl);
+          trilhaSonoraSelecionada = blobUrl;
+          mostrarToast(`🎵 Música "${nome}" carregada para esta sessão!`);
+        }
+        fecharModalUploadTrilha();
+      } catch (err) {
+        mostrarToast('Erro ao salvar música: ' + (err.message || err), true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '💾 Salvar e Selecionar Música'; }
+      }
+    }
+
+    /* ========================================================
+       3. MODO TURBO SERVIDOR (FFMPEG GPU VIDEOTOOLBOX NO MAC)
+       ======================================================== */
+    async function prepararOpcaoModoTurboModal() {
+      const row = document.getElementById('rowModoTurboServidor');
+      const badge = document.getElementById('turboEncoderBadge');
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!row || isMobile) {
+        if (row) row.style.display = 'none';
+        return;
+      }
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1500);
+        const resp = await fetch('/api/status-ffmpeg', { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.turbo) {
+            row.style.display = 'flex';
+            if (badge) {
+              badge.innerText = data.encoder === 'h264_videotoolbox'
+                ? 'GPU Apple VideoToolbox ativa (1080p em segundos!)'
+                : 'FFmpeg CPU Ultrafast no servidor (Zero RAM do navegador)';
+            }
+            return;
+          }
+        }
+      } catch (e) { }
+      row.style.display = 'none';
+    }
+
+    async function renderizarViaModoTurboServidor(cardsParaVideo, opts, statusText, progressFill) {
+      statusText.innerText = '⚡ Modo Turbo: preparando cards em alta definição...';
+      progressFill.style.width = '18%';
+
+      const cW = 620;
+      const cH = 1040;
+      const tmpCanvas = document.createElement('canvas');
+      tmpCanvas.width = cW;
+      tmpCanvas.height = cH;
+      const tmpCtx = tmpCanvas.getContext('2d', { alpha: false });
+
+      const cardsBase64 = [];
+      for (let i = 0; i < cardsParaVideo.length; i++) {
+        if (gravacaoCancelada) return null;
+        const c = cardsParaVideo[i];
+        tmpCtx.fillStyle = '#0f1013';
+        tmpCtx.fillRect(0, 0, cW, cH);
+        if (c._cachedBitmap) {
+          tmpCtx.drawImage(c._cachedBitmap, 0, 0, cW, cH);
+        } else {
+          desenharSlotImagem(tmpCtx, c, 0, 0, cW, cH, 1, 1);
+          desenharSlotTexto(tmpCtx, c, 0, 0, cW, cH, 1);
+        }
+        cardsBase64.push(tmpCanvas.toDataURL('image/jpeg', 0.92));
+        if (i % 4 === 0) {
+          progressFill.style.width = `${18 + Math.round((i / cardsParaVideo.length) * 22)}%`;
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+      tmpCanvas.width = 1; tmpCanvas.height = 1;
+
+      statusText.innerText = '🚀 Modo Turbo Mac: FFmpeg GPU renderizando MP4 + áudio AAC...';
+      progressFill.style.width = '55%';
+
+      const resp = await fetch('/api/renderizar-turbo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cards: cardsBase64,
+          targetW: opts.targetW,
+          targetH: opts.targetH,
+          fps: opts.fps,
+          durPorCard: opts.durPorCard,
+          isShorts: opts.isShorts,
+          enableIntro: opts.enableIntro,
+          endScreenDur: opts.endScreenDur,
+          trilha: opts.trilha
+        })
+      });
+
+      if (!resp.ok) {
+        const errMsg = await resp.text();
+        throw new Error(errMsg || `HTTP ${resp.status}`);
+      }
+      progressFill.style.width = '95%';
+      return await resp.blob();
+    }
+
+    /* ========================================================
+       4. UPLOAD DIRETO PARA O YOUTUBE (YOUTUBE DATA API V3)
+       ======================================================== */
+    async function abrirModalYoutubeUpload() {
+      const modal = document.getElementById('modalYoutubeUpload');
+      if (!modal) return;
+      const kit = typeof gerarKitPostagemYouTube === 'function' ? gerarKitPostagemYouTube() : null;
+      const titulo = obterTituloHistoria() || (kit && kit.titulos && kit.titulos[0]) || 'What If Dragon Ball Story';
+
+      document.getElementById('ytUploadTitleInput').value = titulo.slice(0, 100);
+      document.getElementById('ytUploadDescInput').value = kit ? kit.descricao : '';
+      document.getElementById('ytUploadTagsInput').value = kit ? kit.tags : 'dragon ball, goku show, dragon ball what if';
+      document.getElementById('ytUploadResultBox').style.display = 'none';
+
+      // Prévia da thumbnail Goku Show
+      const thumbImg = document.getElementById('ytUploadThumbPreview');
+      if (thumbImg) {
+        if (typeof renderizarThumbnailGokuCanvas === 'function') {
+          try { await renderizarThumbnailGokuCanvas(); } catch (e) { }
+        }
+        const srcThumb = typeof obterThumbnailSrcAtual === 'function' ? obterThumbnailSrcAtual() : '';
+        thumbImg.src = srcThumb || '';
+      }
+
+      const infoEl = document.getElementById('ytUploadVideoInfoText');
+      if (infoEl) {
+        if (ultimoVideoGeradoBlob) {
+          const mb = (ultimoVideoGeradoBlob.size / (1024 * 1024)).toFixed(1);
+          infoEl.innerText = `✅ Vídeo MP4 pronto (${mb} MB) para envio direto!`;
+          infoEl.style.color = '#4ade80';
+        } else {
+          infoEl.innerText = '⚠️ Renderize o vídeo primeiro antes de enviar ao YouTube.';
+          infoEl.style.color = '#fbbf24';
+        }
+      }
+
+      modal.style.display = 'flex';
+      await atualizarStatusYoutubeApi();
+    }
+
+    function fecharModalYoutubeUpload() {
+      const modal = document.getElementById('modalYoutubeUpload');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function atualizarStatusYoutubeApi() {
+      const stEl = document.getElementById('ytUploadStatusText');
+      const actEl = document.getElementById('ytUploadAuthActions');
+      const helpEl = document.getElementById('ytUploadSecretHelp');
+      const btnUp = document.getElementById('btnExecutarYoutubeUpload');
+
+      if (!window.location.protocol.startsWith('http')) {
+        stEl.innerHTML = '⚠️ O upload direto para o YouTube requer o servidor local (<code>python3 servidor.py</code>) rodando no seu Mac.';
+        if (actEl) actEl.style.display = 'none';
+        if (helpEl) helpEl.style.display = 'none';
+        if (btnUp) btnUp.disabled = true;
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/youtube/status');
+        if (!resp.ok) throw new Error('Servidor local não respondeu /api/youtube/status');
+        const data = await resp.json();
+
+        if (!data.depsInstalled) {
+          stEl.innerHTML = '⚠️ Instale as bibliotecas Google no Mac: <code>pip3 install google-api-python-client google-auth-oauthlib</code>';
+          if (actEl) actEl.style.display = 'none';
+          if (helpEl) helpEl.style.display = 'none';
+          if (btnUp) btnUp.disabled = true;
+          return;
+        }
+
+        if (!data.hasClientSecret) {
+          stEl.innerHTML = '🔑 Falta o arquivo <code>client_secret.json</code> na pasta do projeto para conectar sua conta YouTube.';
+          if (actEl) actEl.style.display = 'flex';
+          if (helpEl) helpEl.style.display = 'block';
+          if (btnUp) btnUp.disabled = true;
+          return;
+        }
+
+        if (helpEl) helpEl.style.display = 'none';
+        if (data.authenticated) {
+          stEl.innerHTML = `✅ <strong>YouTube Conectado!</strong> Canal: <span style="color:#4ade80; font-weight:800;">${data.channelTitle || 'Sua Conta YouTube'}</span>`;
+          if (actEl) actEl.style.display = 'none';
+          if (btnUp) btnUp.disabled = false;
+        } else {
+          stEl.innerHTML = data.authInProgress
+            ? '⏳ Conclua o login na janela do Google aberta no navegador e clique em <strong>Atualizar Status</strong>.'
+            : '🔐 <code>client_secret.json</code> encontrado! Clique abaixo para autorizar sua conta do YouTube.';
+          if (actEl) actEl.style.display = 'flex';
+          if (btnUp) btnUp.disabled = true;
+        }
+      } catch (e) {
+        stEl.innerHTML = '⚠️ Disponível apenas quando aberto pelo servidor local do Mac (<code>http://localhost:3000</code>).';
+        if (actEl) actEl.style.display = 'none';
+        if (helpEl) helpEl.style.display = 'none';
+        if (btnUp) btnUp.disabled = true;
+      }
+    }
+
+    async function conectarContaYoutubeOAuth() {
+      try {
+        const resp = await fetch('/api/youtube/auth', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          mostrarToast(data.error || 'Erro ao iniciar login do YouTube.', true);
+          return;
+        }
+        mostrarToast('🔐 Janela de login do Google aberta! Autorize e clique em Atualizar Status.');
+        setTimeout(atualizarStatusYoutubeApi, 1500);
+      } catch (err) {
+        mostrarToast('Erro ao iniciar autenticação: ' + (err.message || err), true);
+      }
+    }
+
+    async function enviarVideoDiretoParaYoutube() {
+      if (!ultimoVideoGeradoBlob) {
+        mostrarToast('Renderize o vídeo primeiro antes de subir ao YouTube!', true);
+        return;
+      }
+      const btn = document.getElementById('btnExecutarYoutubeUpload');
+      const resBox = document.getElementById('ytUploadResultBox');
+      const privacySel = document.getElementById('ytUploadPrivacySelect')?.value || 'unlisted';
+      const publishLocal = document.getElementById('ytUploadPublishAtInput')?.value || '';
+      let publishAtIso = '';
+      if (privacySel === 'schedule') {
+        if (!publishLocal) {
+          mostrarToast('Escolha a data e hora para agendar a publicação!', true);
+          return;
+        }
+        publishAtIso = new Date(publishLocal).toISOString();
+      }
+
+      const includeThumb = document.getElementById('ytUploadIncludeThumb')?.checked !== false;
+      const thumbSrc = includeThumb && typeof obterThumbnailSrcAtual === 'function' ? obterThumbnailSrcAtual() : '';
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ Enviando vídeo pro YouTube...';
+      }
+      if (resBox) resBox.style.display = 'none';
+
+      try {
+        // 1. Prepara metadados + thumbnail
+        const prepResp = await fetch('/api/youtube/prepare-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('ytUploadTitleInput')?.value || 'Matawas Stories Video',
+            description: document.getElementById('ytUploadDescInput')?.value || '',
+            tags: document.getElementById('ytUploadTagsInput')?.value || '',
+            privacyStatus: privacySel === 'schedule' ? 'private' : privacySel,
+            publishAt: publishAtIso,
+            thumbnailBase64: thumbSrc
+          })
+        });
+        const prepData = await prepResp.json();
+        if (!prepResp.ok || !prepData.uploadId) {
+          throw new Error(prepData.error || 'Falha ao preparar metadados.');
+        }
+
+        // 2. Envia o arquivo .mp4 binário em streaming
+        const upResp = await fetch(`/api/youtube/upload?id=${encodeURIComponent(prepData.uploadId)}`, {
+          method: 'POST',
+          body: ultimoVideoGeradoBlob
+        });
+        const upData = await upResp.json();
+        if (!upResp.ok || !upData.ok) {
+          throw new Error(upData.error || 'Falha ao enviar vídeo ao YouTube.');
+        }
+
+        if (resBox) {
+          resBox.style.display = 'block';
+          resBox.innerHTML = `🎉 <strong>Vídeo enviado com sucesso pro YouTube!</strong> ${upData.thumbnailUploaded ? '(Thumbnail 1280x720 aplicada!)' : ''}<br>
+            <a href="${upData.studioUrl}" target="_blank" style="color:#38bdf8; font-weight:800; text-decoration:underline;">🔗 Abrir no YouTube Studio</a> &nbsp;|&nbsp;
+            <a href="${upData.watchUrl}" target="_blank" style="color:#4ade80; font-weight:800; text-decoration:underline;">▶️ Ver Link do Vídeo</a>`;
+        }
+        mostrarToast('🎉 Vídeo e Thumbnail enviados direto para o YouTube!');
+      } catch (err) {
+        console.error('Erro upload YouTube:', err);
+        mostrarToast('Erro no envio ao YouTube: ' + (err.message || err), true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '🚀 Enviar Vídeo + Thumbnail pro YouTube';
+        }
+      }
+    }
+
+    // Carrega o banco de trilhas automaticamente ao abrir o estúdio
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => { carregarBancoTrilhasServidor(); }, 400);
+    });
+  </script>
 </body>
 
 </html>
